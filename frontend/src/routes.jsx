@@ -8,10 +8,14 @@ import Chat from "./pages/Chat";
 import Documents from "./pages/Documents";
 
 // Protected Route
-const PrivateRoute = ({ children }) => {
+const PrivateRoute = ({ children, adminOnly = false }) => {
   const token = localStorage.getItem("token");
 
-  return token ? children : <Navigate to="/login" replace />;
+  if (!token) return <Navigate to="/login" replace />;
+  if (adminOnly && localStorage.getItem("role") !== "admin") {
+    return <Navigate to="/dashboard" replace />;
+  }
+  return children;
 };
 
 export const router = createBrowserRouter([
@@ -43,7 +47,7 @@ export const router = createBrowserRouter([
   {
     path: "/upload",
     element: (
-      <PrivateRoute>
+      <PrivateRoute adminOnly>
         <Upload />
       </PrivateRoute>
     ),

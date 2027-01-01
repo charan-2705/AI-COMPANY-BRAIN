@@ -38,11 +38,10 @@ def login(credentials: LoginRequest, db: Session = Depends(get_db)):
             detail="Invalid email or password"
         )
 
-    return {
-        "access_token": token["access_token"],
-        "token_type": token["token_type"],
-    }
-@router.post("/google")
+    return token
+
+
+@router.post("/google", response_model=Token)
 def google_auth(request: GoogleLoginRequest, db: Session = Depends(get_db)):
     token = google_login(db, request.credential)
 

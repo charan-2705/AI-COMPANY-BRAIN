@@ -24,8 +24,8 @@ function Documents() {
     try {
       const response = await api.get("/api/documents/");
       setDocuments(response.data);
-    } catch (error) {
-      console.error("Failed to fetch documents:", error);
+    } catch {
+      setDocuments([]);
     } finally {
       setLoading(false);
     }
@@ -37,8 +37,7 @@ function Documents() {
     try {
       await api.delete(`/api/documents/${id}`);
       fetchDocuments();
-    } catch (error) {
-      console.error("Delete failed:", error);
+    } catch {
       alert("Delete failed");
     }
   };
@@ -133,8 +132,9 @@ function Documents() {
                         }}
                       />
 
-                      <Tooltip title="Delete Document" arrow>
+                      {localStorage.getItem("role") === "admin" && <Tooltip title="Delete Document" arrow>
                         <IconButton
+                          aria-label={`Delete ${doc.filename}`}
                           onClick={() => handleDelete(doc.id)}
                           sx={{
                             color: "#94A3B8",
@@ -149,7 +149,7 @@ function Documents() {
                         >
                           <DeleteOutlineOutlinedIcon fontSize="small" />
                         </IconButton>
-                      </Tooltip>
+                      </Tooltip>}
                     </Stack>
                   </Box>
                 </Card>

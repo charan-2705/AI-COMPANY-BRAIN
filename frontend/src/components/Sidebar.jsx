@@ -5,7 +5,6 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
-  Typography,
   LinearProgress,
 } from "@mui/material";
 
@@ -15,6 +14,7 @@ import ChatOutlinedIcon from "@mui/icons-material/ChatOutlined";
 import FolderOpenOutlinedIcon from "@mui/icons-material/FolderOpenOutlined";
 import HelpOutlineOutlinedIcon from "@mui/icons-material/HelpOutlineOutlined";
 import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
+import { clearSession } from "../services/api";
 
 function Sidebar() {
   const location = useLocation();
@@ -28,7 +28,7 @@ function Sidebar() {
   ];
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
+    clearSession();
     navigate("/login");
   };
 
@@ -51,7 +51,7 @@ function Sidebar() {
     >
       <Box>
         <List component="nav" disablePadding>
-          {menuItems.map((item) => {
+          {menuItems.filter(item => item.path !== "/upload" || localStorage.getItem("role") === "admin").map((item) => {
             const isActive = location.pathname === item.path;
 
             return (

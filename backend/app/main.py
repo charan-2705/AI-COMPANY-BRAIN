@@ -1,4 +1,8 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.exception_handlers import request_validation_exception_handler
+from app.manage_access import migrate_roles
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.database import Base, engine
@@ -16,12 +20,21 @@ from app.api.chat import router as chat_router
 
 # Create all database tables
 Base.metadata.create_all(bind=engine)
+migrate_roles(engine)
 
 app = FastAPI(
     title="CortexAI Backend",
     description="Enterprise Knowledge Assistant",
     version="1.0.0",
 )
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    if request.url.path.startswith("/api/auth/"):
+        # FastAPI's default error body includes rejected input values.
+        return JSONResponse(status_code=422, content={"detail": "Invalid account details"})
+    return await request_validation_exception_handler(request, exc)
+
 
 # CORS
 app.add_middleware(
