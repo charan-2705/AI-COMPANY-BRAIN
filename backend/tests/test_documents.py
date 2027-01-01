@@ -86,6 +86,7 @@ def test_supported_formats(api):
     word.save(data)
     assert api.upload("manual.DOCX", data.getvalue()).status_code == 200
     writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
     page = writer.add_blank_page(width=200, height=200)
     font = DictionaryObject({
         NameObject("/Type"): NameObject("/Font"),
@@ -102,7 +103,10 @@ def test_supported_formats(api):
     data = BytesIO()
     writer.write(data)
     assert api.upload("manual.pdf", data.getvalue()).status_code == 200
-    assert api.ask().json()["source"] == "manual.pdf"
+    answer = api.ask().json()
+    assert answer["source"] == "manual.pdf"
+    citation, = answer["citations"]
+    assert citation["page"] == 2 and citation["excerpt"] == "apple handbook"
 
 
 def test_duplicate_cannot_overwrite(api):
@@ -139,7 +143,8 @@ def test_citation_must_match_retrieved_excerpt(api, monkeypatch, source, expecte
     from app.services.llm_service import Answer
     api.upload("a.txt", b"apple")
     api.upload("b.txt", b"pear")
-    monkeypatch.setattr(rag_service, "ask_llm", lambda _: Answer(answer="pear", source=source))
+    evidence = [{"source": source, "quote": "pear"}] if source else []
+    monkeypatch.setattr(rag_service, "ask_llm", lambda _: Answer(answer="pear", evidence=evidence))
     result = api.ask()
     if source == 3:
         assert result.status_code == 502
@@ -147,6 +152,47 @@ def test_citation_must_match_retrieved_excerpt(api, monkeypatch, source, expecte
         assert result.status_code == 200 and result.json()["source"] == expected
         if source == 0:
             assert "not available" in result.json()["answer"]
+
+
+@pytest.mark.parametrize("answer,quote", [
+    ("27 days", "Annual leave is 17 days."),
+    ("17 days", "Invented policy sentence."),
+    ("7 days", "7 days"),
+    ("Travel is free", "Annual leave is 17 days."),
+])
+def test_unsupported_citation_abstains(api, monkeypatch, answer, quote):
+    from app.services import rag_service
+    from app.services.llm_service import Answer
+    api.upload("policy.txt", b"Annual leave is 17 days.")
+    reply = Answer(answer=answer, evidence=[{"source": 1, "quote": quote}])
+    monkeypatch.setattr(rag_service, "ask_llm", lambda _: reply)
+    result = api.ask().json()
+    assert "not available" in result["answer"]
+    assert result["source"] is None and result["citations"] == []
+
+
+def test_multiple_citations_after_restart(api, monkeypatch):
+    from app.services import catalog, rag_service
+    from app.services.llm_service import Answer
+    item = api.upload("fruit.txt", b"x " * 250 + b"apple costs 15.").json()
+    api.upload("other.txt", b"pear costs 20.")
+    catalog._snapshot = None
+
+    def generate(prompt):
+        import json
+        excerpts = json.loads(prompt)["excerpts"]
+        evidence = [{"source": next(e["number"] for e in excerpts if quote in e["text"]),
+                     "quote": quote} for quote in ["apple costs 15.", "pear costs 20."]]
+        return Answer(answer=" apple costs 15.\n\n pear costs 20. ", evidence=evidence)
+
+    monkeypatch.setattr(rag_service, "ask_llm", generate)
+    result = api.ask().json()
+    assert result["answer"] == "apple costs 15.\npear costs 20."
+    first, second = result["citations"]
+    assert first == {"document_id": item["id"], "filename": "fruit.txt", "page": None,
+                     "chunk": 2, "excerpt": "apple costs 15."}
+    assert second["filename"] == "other.txt" and second["chunk"] == 1
+    assert result["source"] == "fruit.txt"
 
 
 def test_delete_during_inference_discards_reply(api, monkeypatch):
@@ -205,7 +251,7 @@ def test_incremental_embeddings_and_restart(api, monkeypatch):
     assert catalog._snapshot.store.index.ntotal == 3
     catalog._snapshot = None
     with monkeypatch.context() as patch:
-        patch.setattr(catalog, "extract_text", lambda *_: pytest.fail("unexpected extraction"))
+        patch.setattr(catalog, "extract_sections", lambda *_: pytest.fail("unexpected extraction"))
         assert api.ask().json()["source"] == "first.txt"
         assert api.delete(first).status_code == 200
         catalog._snapshot = None

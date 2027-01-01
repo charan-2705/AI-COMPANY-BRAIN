@@ -11,6 +11,8 @@ def split_documents(documents, chunk_size=500, overlap=100):
 
             chunks.append({
                 "filename": doc["filename"],
+                "page": doc.get("page"),
+                "chunk": len(chunks) + 1,
                 "text": chunk
             })
 
