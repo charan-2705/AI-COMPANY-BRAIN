@@ -1,4 +1,6 @@
 """SQLite is authoritative. Publish immutable FAISS snapshots only after commit."""
+import hashlib
+import json
 import logging
 import re
 from contextlib import contextmanager
@@ -8,11 +10,12 @@ from pathlib import Path
 from fastapi import HTTPException
 from filelock import FileLock
 from sqlalchemy import select
+from sqlalchemy.orm import load_only
 
 from app.core.database import SessionLocal
 from app.document_loader import MAX_BYTES, extract_text, safe_name
-from app.models.document import Document, FileCleanup
-from app.services.embedding_service import create_embeddings
+from app.models.document import Document, FileCleanup, SearchCache
+from app.services.embedding_service import MODEL_ID, create_embeddings
 from app.services.vector_store import VectorStore
 from app.text_splitter import split_documents
 
@@ -25,9 +28,12 @@ lock = FileLock(str(ROOT / ".catalog.lock"), timeout=60)
 class Snapshot:
     version: tuple
     store: VectorStore | None
+    checksum: str | None
 
 
 _snapshot = None
+# Bump when the splitter, encoding configuration or stored format changes.
+CACHE_FORMAT = f"{MODEL_ID}:flat-l2:500-100:v1"
 
 
 def checked_path(name):
@@ -102,6 +108,45 @@ def _signature(row):
         return None
 
 
+def _checksum(manifest, vectors):
+    digest = hashlib.sha256(manifest.encode())
+    digest.update(vectors)
+    return digest.hexdigest()
+
+
+def _restore(cache):
+    if cache is None:
+        return None
+    try:
+        if cache.checksum != _checksum(cache.manifest, cache.vectors):
+            raise ValueError("Checksum mismatch")
+        data = json.loads(cache.manifest)
+        if data["format"] != CACHE_FORMAT:
+            return None
+        version = tuple((i, path, name, tuple(sig) if sig else None)
+                        for i, path, name, sig in data["version"])
+        return Snapshot(version, VectorStore.restore(cache.vectors, data["chunks"]), cache.checksum)
+    except (ValueError, TypeError, KeyError, RuntimeError):
+        log.warning("Ignoring invalid FAISS cache")
+        return None
+
+
+def _persist(db, cache, version, store):
+    if not store.chunks:
+        if cache is not None:
+            db.delete(cache)
+        return Snapshot(version, None, None)
+    if cache is None:
+        cache = SearchCache(id=1)
+        db.add(cache)
+    cache.manifest = json.dumps({
+        "format": CACHE_FORMAT, "version": version, "chunks": store.chunks,
+    }, separators=(",", ":"))
+    cache.vectors = store.serialize()
+    cache.checksum = _checksum(cache.manifest, cache.vectors)
+    return Snapshot(version, store, cache.checksum)
+
+
 def synchronize(db, *, required_id=None):
     """Recheck committed membership across workers, including during chat."""
     global _snapshot
@@ -112,8 +157,24 @@ def synchronize(db, *, required_id=None):
         db.commit()
         return _snapshot
 
-    documents = []
+    # Another worker may already have encoded the change. Only fetch the large
+    # columns if the committed snapshot differs from our in-memory copy.
+    cache = db.get(SearchCache, 1, options=[load_only(SearchCache.checksum)])
+    previous = _snapshot
+    if cache and (previous is None or previous.checksum != cache.checksum):
+        previous = _restore(cache)
+    if required_id is None and previous is not None and previous.version == version:
+        db.commit()
+        _snapshot = previous
+        return previous
+
+    unchanged = set(previous.version).intersection(version) if previous else set()
+    keep = {entry[0] for entry in unchanged if entry[0] != required_id}
+    store = previous.store.retain(keep) if previous and previous.store else VectorStore()
+    chunks = []
     for row, entry in zip(records, version):
+        if row.id in keep:
+            continue
         try:
             if entry[-1] is None:
                 raise HTTPException(409, "Missing or unsafe file")
@@ -126,14 +187,12 @@ def synchronize(db, *, required_id=None):
             row.status = "Unavailable"
             continue
         row.status = "Indexed"
-        documents.append({"filename": row.filename, "text": text})
+        parts = split_documents([{"filename": row.filename, "text": text}])
+        chunks.extend(dict(part, document_id=row.id) for part in parts)
 
-    chunks = split_documents(documents)
-    store = None
     if chunks:
-        store = VectorStore()
-        store.build_index(create_embeddings(chunks), chunks)
-    candidate = Snapshot(version, store)
+        store.add(create_embeddings(chunks), chunks)
+    candidate = _persist(db, cache, version, store)
     db.commit()
     _snapshot = candidate
     return candidate

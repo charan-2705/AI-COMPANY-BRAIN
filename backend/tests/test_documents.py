@@ -176,10 +176,73 @@ def test_failed_index_build_rolls_back_both_operations(api, monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(catalog, "create_embeddings", fail)
         assert api.upload("failed.txt", b"fail").status_code == 503
+        # Deletion no longer embeds the remaining documents.
+        patch.setattr(catalog.VectorStore, "serialize", fail)
         assert api.delete(item).status_code == 503
     assert api.list() == before
     assert set(Path("uploads").glob("*.txt")) == files
     assert api.ask().json()["source"] == "first.txt"
+
+
+def test_incremental_embeddings_and_restart(api, monkeypatch):
+    from app.services import catalog
+    from app.models.document import SearchCache
+    calls = []
+    encode = catalog.create_embeddings
+
+    def record(chunks):
+        calls.append([c["filename"] for c in chunks])
+        return encode(chunks)
+
+    monkeypatch.setattr(catalog, "create_embeddings", record)
+    first = api.upload("first.txt", b"apple " * 100).json()
+    stale_worker = catalog._snapshot
+    second = api.upload("second.txt", b"pear").json()
+    assert calls == [["first.txt", "first.txt"], ["second.txt"]]
+    calls.clear()
+    catalog._snapshot = stale_worker
+    assert api.ask().json()["source"] == "first.txt"
+    assert catalog._snapshot.store.index.ntotal == 3
+    catalog._snapshot = None
+    with monkeypatch.context() as patch:
+        patch.setattr(catalog, "extract_text", lambda *_: pytest.fail("unexpected extraction"))
+        assert api.ask().json()["source"] == "first.txt"
+        assert api.delete(first).status_code == 200
+        catalog._snapshot = None
+        result = api.ask().json()
+        assert result["source"] == "second.txt" and "apple apple" not in result["answer"]
+        assert catalog._snapshot.store.index.ntotal == 1
+        assert api.delete(second).status_code == 200
+    assert calls == []
+    with catalog.SessionLocal() as db:
+        assert db.get(SearchCache, 1) is None
+
+
+def test_changed_file_and_damaged_cache(api, monkeypatch):
+    from app.services import catalog
+    from app.models.document import SearchCache
+    api.upload("first.txt", b"apple")
+    original, = Path("uploads").glob("*.txt")
+    api.upload("second.txt", b"pear")
+    calls = []
+    encode = catalog.create_embeddings
+
+    def record(chunks):
+        calls.extend(c["filename"] for c in chunks)
+        return encode(chunks)
+
+    monkeypatch.setattr(catalog, "create_embeddings", record)
+    original.write_bytes(b"apple changed")
+    catalog._snapshot = None
+    assert "apple changed" in api.ask().json()["answer"]
+    assert calls == ["first.txt"]
+    with catalog.SessionLocal() as db:
+        db.get(SearchCache, 1).vectors = b"truncated"
+        db.commit()
+    calls.clear()
+    catalog._snapshot = None
+    assert api.ask().json()["source"] == "first.txt"
+    assert calls == ["first.txt", "second.txt"]
 
 
 def test_cleanup_retry_and_orphan_isolation(api, monkeypatch):

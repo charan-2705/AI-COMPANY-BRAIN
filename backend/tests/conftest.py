@@ -22,7 +22,7 @@ def client(tmp_path_factory):
         patch.setenv("ALGORITHM", "HS256")
         patch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
         patch.setitem(sys.modules, "app.services.embedding_service",
-                      SimpleNamespace(create_embeddings=vectors))
+                      SimpleNamespace(create_embeddings=vectors, MODEL_ID="test-vectors"))
         from app.main import app
         from app.core.database import engine
         from app.services import rag_service
