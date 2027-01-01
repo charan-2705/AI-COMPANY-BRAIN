@@ -195,6 +195,28 @@ def test_multiple_citations_after_restart(api, monkeypatch):
     assert result["source"] == "fruit.txt"
 
 
+def test_hybrid_citations_restore_and_deletion(api, client, admin):
+    from app.services import catalog
+
+    def ask():
+        return client.post("/api/chat/", headers=admin, json={"question": "HR-42"}).json()
+
+    # The deterministic encoder ranks the general document first without BM25.
+    api.upload("general.txt", b"General guide")
+    item = api.upload("policy.txt", b"Apple policy HR-42").json()
+    for restart in (False, True):
+        if restart:
+            catalog._snapshot = None
+        result = ask()
+        assert result["source"] == "policy.txt"
+        assert result["citations"][0]["document_id"] == item["id"]
+        assert result["citations"][0]["excerpt"] == "Apple policy HR-42"
+    assert api.delete(item).status_code == 200
+    result = ask()
+    assert result["source"] == "general.txt"
+    assert "HR-42" not in str(result)
+
+
 def test_delete_during_inference_discards_reply(api, monkeypatch):
     from app.services import rag_service
     from app.services.upload_service import delete_document

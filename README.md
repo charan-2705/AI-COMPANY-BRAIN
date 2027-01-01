@@ -28,7 +28,7 @@ The system minimizes manual document searching by providing instant, context-awa
 - Retrieval-Augmented Generation (RAG)
   - Text Chunking
   - Embedding Generation
-  - FAISS Vector Search
+  - FAISS semantic search and BM25 keyword search with Reciprocal Rank Fusion
   - LLM-based Answer Generation
 
 - Enterprise Dashboard
@@ -64,10 +64,10 @@ Authentication          Document Upload
                         Embeddings
                               │
                               ▼
-                      FAISS Vector Store
+                       FAISS and BM25
                               │
                               ▼
-                       Similarity Search
+                     Reciprocal Rank Fusion
                               │
                               ▼
                           LLM Response
@@ -141,7 +141,7 @@ AI-COMPANY-BRAIN/
 6. Embeddings are stored inside FAISS.
 7. User submits a question.
 8. The question is converted into an embedding.
-9. FAISS retrieves the most relevant document chunks.
+9. FAISS and BM25 each retrieve up to ten candidates. Reciprocal Rank Fusion sums `1 / (60 + rank)` across their one-based rankings and sends the best three distinct chunks to the model. Exact ties favor the keyword ranking. Without keyword hits the FAISS order is unchanged.
 10. Retrieved context is sent to the LLM.
 11. The LLM generates the final response.
 
@@ -321,12 +321,16 @@ or parser isolation. TXT validation checks UTF-8 and text characteristics.
 The current DOCX reader extracts paragraphs only. Tests use real FAISS,
 SQLite and parsers with deterministic embeddings and a local prompt echo.
 
+BM25 uses Unicode-normalized, case-insensitive word tokens with k1 = 1.2
+and b = 0.75. Each worker builds keyword postings on the first search of a
+new or restored snapshot from the same ordered chunks as FAISS. No separate
+index file, model download or database migration is needed.
+
 ## Future Enhancements
 
 - Multi-user collaboration
 - Document versioning
 - Multi-language document support
-- Hybrid Search (Keyword + Semantic Search)
 - Advanced analytics dashboard
 
 ---

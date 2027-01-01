@@ -50,7 +50,7 @@ def ask_rag(query: str):
         if snapshot.store is None:
             return {"answer": "No documents have been uploaded yet.", "source": None}
         embedding = create_embeddings([{"text": query}])[0]
-        retrieved = snapshot.store.search(embedding, k=3)
+        retrieved = snapshot.store.search(embedding, k=3, query=query)
 
     # Allow mutations during slow inference, but never return a superseded answer.
     answer = ask_llm(build_prompt(query, retrieved))
