@@ -1,0 +1,50 @@
+name: Verify
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # Standard public-repository runner. Avoid consuming paid private minutes.
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      HF_HUB_OFFLINE: "1"
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Install pinned tools
+        run: |
+          python -m pip install uv==0.12.5
+          npm install --global npm@11.20.0 --no-fund --no-audit
+      - name: Install locked dependencies
+        run: python scripts/setup.py
+      - name: Check pip exports
+        working-directory: backend
+        run: |
+          uv export --locked --no-dev --no-annotate --emit-index-url --output-file requirements.txt --quiet
+          uv export --locked --only-dev --no-annotate --output-file requirements-test.txt --quiet
+          git diff --exit-code -- requirements.txt requirements-test.txt
+      - name: Test, lint, build and audit
+        run: python scripts/verify.py --audit

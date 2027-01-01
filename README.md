@@ -149,49 +149,87 @@ AI-COMPANY-BRAIN/
 
 ## Installation
 
-### Clone Repository
+### Prerequisites
 
-```bash
-git clone <repository-url>
+Use 64-bit Windows (AMD64) or Linux (x86-64), Git, Python 3.12, [Node.js 24 LTS](https://nodejs.org/en/download) and npm 11. The tested versions are Python 3.12.10, Node 24.24.0 (see `.node-version`), npm 11.20.0 and uv 0.12.5. The project uses CPU PyTorch and FAISS. A GPU is optional. Allow several GB for the environment and package caches.
+
+```sh
+git clone https://github.com/charan-2705/AI-COMPANY-BRAIN.git
+cd AI-COMPANY-BRAIN
+python --version
+node --version
+npm --version
+python -m pip install uv==0.12.5
+uv --version
 ```
 
-### Backend
+On Windows substitute `py -3.12` for `python` if needed. On Linux use `python3.12` and install uv in a separate tools virtual environment if the system Python is externally managed. With a Node version manager, select the version in `.node-version`. To match CI, use `npm install -g npm@11.20.0` in that Node installation.
 
-Run these commands in PowerShell. Back up the SQLite database and uploads
-before the first upgrade. On startup, existing accounts without a role
-become employees. New password and Google registrations start pending.
+### Install and verify
 
-```powershell
+For an existing checkout, first stop the backend and back up `backend/companybrain.db`, `backend/uploads/` and private environment files together outside the repository. The first startup gives existing accounts without a role employee access. Review access before sharing the service.
+
+Run these commands from the repository root.
+
+```sh
+python scripts/setup.py --init-env
+python scripts/verify.py
+python scripts/verify.py --audit
+```
+
+- Setup syncs the dedicated `backend/.venv` from `backend/uv.lock` and runs `npm ci` in `frontend/`. It replaces generated dependencies in those directories. Keep personal packages elsewhere. The root npm manifest and legacy `ai/` scripts are separate from the app.
+- `--init-env` creates a missing root `.env` with a random signing key. It leaves every existing file untouched, including an empty one. Without the flag, setup skips configuration entirely.
+- Verification runs the full backend suite, frontend lint and production build. The optional audit flag repeats those checks and queries npm and OSV for dependency advisories. No running servers, external credentials, paid API, Ollama or model weights are needed for these checks.
+- Standard Ubuntu GitHub Actions runs the setup and checks on public-repository pushes to main and pull requests targeting main. The workflow uses read-only repository access, no deployment secrets and no self-hosted runner. Fork runs may require maintainer approval.
+
+### Configure the application
+
+The root `.env.example` documents backend settings. If an existing `.env` is empty or incomplete, set a unique random `SECRET_KEY` in a private file or process environment before startup. For a PowerShell session you can run `$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"`. Keep the same secret across workers. Changing it invalidates signed sessions. Never commit the key.
+
+| Setting | Use |
+| --- | --- |
+| `DATABASE_URL` | Defaults to SQLite in the backend working directory. |
+| `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | HS256 only, 60 minutes by default. |
+| `OLLAMA_HOST`, `OLLAMA_MODEL` | Local Ollama address and model tag. The default tag is `gemma3:4b`. |
+| `VITE_API_BASE_URL` | Optional browser API origin in `frontend/.env.local`. See `frontend/.env.example`. Vite exposes this value publicly. |
+
+For document answers, start [Ollama](https://ollama.com/) locally and run `ollama list`. Set `OLLAMA_MODEL` to an already installed local tag such as `qwen3:4b`. Setup does not pull models. Live backend startup loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it on first use if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
+
+### Start two terminals
+
+Start both terminals at the repository root. Keep the backend working directory consistent so the same local database and uploads are used.
+
+```sh
+# Terminal 1
 cd backend
-
-python -m venv venv
-
-.\venv\Scripts\Activate.ps1
-
-pip install -r requirements.txt
-
-# Generate a session-only key for local development if no key is configured.
-$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
-uvicorn app.main:app --reload
+uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-For a persistent setup, configure SECRET_KEY in a private environment or
-ignored .env file using .env.example as a guide and skip the session-only
-assignment. Keep the key private and use the same one across workers.
-Changing the key invalidates sessions. The app requires HS256 and rejects
-missing, short and placeholder keys. Existing sessions need a fresh login.
-
-### Frontend
-
-```bash
+```sh
+# Terminal 2
 cd frontend
-
-npm install
-
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
----
+Open [the frontend](http://127.0.0.1:5173), [API docs](http://127.0.0.1:8000/docs) or [health endpoint](http://127.0.0.1:8000/health). Register a user, approve the account locally as described below, sign in and upload a small TXT file as an admin. Check that chat can cite it and that deleting it removes it from subsequent searches.
+
+### Dependency maintenance
+
+Edit backend direct requirements in `backend/pyproject.toml`. In `backend/`, run `uv lock` after edits or `uv lock --upgrade-package PACKAGE` for a targeted refresh. Regenerate both hashed pip compatibility files using the commands in their headers. The standard install uses uv's explicit CPU index only for torch. In `frontend/`, use npm to update the manifest and lockfile together. Review the diff and rerun setup and verification with audits before committing. Never hand-edit the lockfiles.
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Wrong Python or Node, or missing uv | Recheck the version commands in the same shell. Ensure the Python Scripts directory is on PATH. |
+| Dependency or lock mismatch | Stop running dev processes and rerun setup from the root. Restore matching manifests and lockfiles from the same commit. |
+| Slow first install or network errors | Allow PyPI, the official CPU PyTorch wheel host and npm registry. Retry setup to reuse cached packages. Keep TLS verification enabled. |
+| Missing signing key or startup failure | Check the root environment file, especially after an upgrade. Existing blank files are preserved. Check the MiniLM cache if offline. |
+| Login denied or expired | Approve the account, then sign in again. Password signup uses 8 or more characters with at most 72 UTF-8 bytes. |
+| Empty document list or access changes missing | Use the same backend directory, database URL and signing key for the CLI and server. Check the active role. |
+| Browser request fails | Verify port 8000 and the frontend origin on port 5173. Restart Vite after changing its environment. |
+| Model unavailable | Check the Ollama service and exact installed tag. Restart the backend after changing settings. |
+| Advisory check fails | Distinguish an unavailable registry from listed advisories. Retry network failures and review affected dependencies before upgrading. |
 
 ## Authentication
 
@@ -210,23 +248,14 @@ for password signups, which do not verify email ownership. Replace the example
 email and choose one command.
 
 ```powershell
-python -m app.manage_access person@example.com employee
-python -m app.manage_access person@example.com admin
-python -m app.manage_access person@example.com pending
+uv run --no-sync python -m app.manage_access person@example.com employee
+uv run --no-sync python -m app.manage_access person@example.com admin
+uv run --no-sync python -m app.manage_access person@example.com pending
 ```
 
 Role changes apply on the next API request. Sign in again to refresh the
 navigation. Google accounts require a verified email. Use the original
 sign-in method for an existing password account.
-
-Run the offline access tests from backend with the virtual environment active.
-
-```powershell
-python -m pip install -r requirements-test.txt
-python -m pytest tests -q
-```
-
----
 
 ## Document handling
 
@@ -271,7 +300,6 @@ SQLite and parsers with deterministic embeddings and a local prompt echo.
 - Document versioning
 - Multi-language document support
 - Hybrid Search (Keyword + Semantic Search)
-- Local LLM support (Offline Deployment)
 - Advanced analytics dashboard
 
 ---
