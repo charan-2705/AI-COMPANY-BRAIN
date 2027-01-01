@@ -35,7 +35,8 @@ function Documents() {
     if (!window.confirm("Delete this document?")) return;
 
     try {
-      await api.delete(`/api/documents/${id}`);
+      const { data } = await api.delete(`/api/documents/${id}`);
+      if (data.cleanup_pending) alert(data.message);
       fetchDocuments();
     } catch {
       alert("Delete failed");
@@ -60,7 +61,7 @@ function Documents() {
             </Typography>
 
             <Typography sx={{ color: "#64748B", mt: 0.5, fontSize: "14px", fontWeight: 500 }}>
-              Review and manage uploaded documents used by the AI knowledge base.
+              Review documents used by the AI knowledge base.
             </Typography>
           </Box>
 
@@ -112,7 +113,7 @@ function Documents() {
                         </Typography>
 
                         <Typography sx={{ color: "#94A3B8", fontSize: "12px", mt: 0.4 }}>
-                          Path: {doc.filepath}
+                          Document #{doc.id}
                         </Typography>
                       </Box>
                     </Box>

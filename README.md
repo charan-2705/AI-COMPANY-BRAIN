@@ -228,6 +228,43 @@ python -m pytest tests -q
 
 ---
 
+## Document handling
+
+Run from `backend/` with the updated requirements. Back up SQLite and
+`uploads/` together before upgrading. Stop old workers before starting the
+new version. All local workers must share the same database, working directory
+and writable upload folder. Keep this folder private to the backend. Never
+serve it as static content.
+
+- Admins can upload PDF, DOCX or UTF-8 TXT files with extractable text.
+  The limits are 10 MiB per file, 64 KiB additional multipart overhead,
+  one million extracted characters, 500 PDF pages, and 1,500 entries or
+  40 MiB uncompressed for DOCX. Scanned PDFs without text need OCR elsewhere.
+- The server checks the name and content independently of the browser's
+  MIME label. It rejects unsafe names and duplicate names ignoring case.
+  Storage uses generated filenames. API responses expose the document ID,
+  display name and status. Clients should use the ID for deletion.
+- SQLite controls search membership. Only registered, readable documents
+  are indexed. Unregistered files are preserved and ignored. Missing or
+  invalid legacy documents show as Unavailable. Restore the corresponding
+  file from a trusted backup or have an operator review the record.
+- Startup creates the cleanup table and rebuilds the in-memory FAISS index.
+  Changes are serialized using a local file lock. Failed writes and index
+  builds roll back. A committed deletion immediately removes search access.
+  If physical removal fails, the API reports pending cleanup. Startup and
+  subsequent catalog operations retry it. Check filesystem permissions if
+  the warning persists. Do not reuse or manually edit managed storage paths.
+- Chat checks the document snapshot again after inference. An intervening
+  change can return HTTP 409. Ask again against the current corpus. Previously
+  displayed answers and backups are not erased by deleting a document.
+
+This design targets local storage. It rebuilds the full index on changes
+and checks file metadata on reads. It relies on a trusted filesystem and
+does not coordinate separate hosts. Content checks are not malware scanning
+or parser isolation. TXT validation checks UTF-8 and text characteristics.
+The current DOCX reader extracts paragraphs only. Tests use real FAISS,
+SQLite and parsers with deterministic embeddings and a local prompt echo.
+
 ## Future Enhancements
 
 - Multi-user collaboration

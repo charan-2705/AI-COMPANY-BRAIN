@@ -62,8 +62,9 @@ function Upload() {
       alert("File uploaded successfully!");
       setSelectedFile(null);
       fetchDocuments();
-    } catch {
-      alert("Upload failed.");
+    } catch (error) {
+      const message = error.response?.data?.detail;
+      alert(typeof message === "string" ? message : "Upload failed.");
     }
   };
 
@@ -101,7 +102,7 @@ function Upload() {
             </Typography>
 
             <Typography sx={{ color: "#64748B", fontSize: "13px", mt: 0.5 }}>
-              Supported formats: PDF, DOCX, TXT
+              PDF, DOCX or UTF-8 TXT · up to 10 MiB
             </Typography>
 
             {selectedFile && (
@@ -112,7 +113,7 @@ function Upload() {
 
             <Button component="label" variant="outlined" sx={{ mt: 3, borderRadius: "10px", textTransform: "none" }}>
               Browse Local System
-              <input hidden type="file" accept=".pdf,.doc,.docx,.txt" onChange={handleFileChange} />
+              <input hidden type="file" accept=".pdf,.docx,.txt" onChange={handleFileChange} />
             </Button>
 
             <Button variant="contained" onClick={handleUpload} sx={{ mt: 3, ml: 2, borderRadius: "10px", textTransform: "none" }}>

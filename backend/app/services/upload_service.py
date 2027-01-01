@@ -1,48 +1,77 @@
 import os
-import shutil
-from sqlalchemy.orm import Session
+from pathlib import Path
+from uuid import uuid4
 
-from app.models.document import Document
-from app.services.rag_service import reload_vector_store
+from fastapi import HTTPException, UploadFile
 
-UPLOAD_DIR = "uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-
-def save_document(db: Session, file):
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
-
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    document = Document(
-        filename=file.filename,
-        filepath=file_path,
-        status="Indexed",
-    )
-
-    db.add(document)
-    db.commit()
-    db.refresh(document)
-
-    reload_vector_store()
-
-    return document
+from app.document_loader import MAX_BYTES, extract_text, safe_name
+from app.models.document import Document, FileCleanup
+from app.schemas.document import DocumentResponse
+from app.services.catalog import catalog, checked_path, document_path, recover, rows, synchronize
 
 
-def get_documents(db: Session):
-    return db.query(Document).all()
+def save_document(file: UploadFile):
+    # Multipart parsers may silently strip a Windows directory prefix.
+    if "\\" in file.headers.get("content-disposition", ""):
+        raise HTTPException(400, "Invalid document name")
+    name = safe_name(file.filename)
+    data = file.file.read(MAX_BYTES + 1)
+    extract_text(name, data)  # Reject malformed content before touching storage.
 
-def delete_document(db: Session, document_id: int):
-    document = db.query(Document).filter(Document.id == document_id).first()
+    with catalog() as db:
+        if any(row.filename.casefold() == name.casefold() for row in rows(db)):
+            raise HTTPException(409, "A document with that name already exists")
 
-    if not document:
-        return None
+        key = uuid4().hex + Path(name).suffix.lower()
+        path = checked_path(key)
+        if path.exists():
+            raise HTTPException(409, "Storage name conflict")
 
-    if os.path.exists(document.filepath):
-        os.remove(document.filepath)
+        # Until the document transaction commits, this file is disposable.
+        task = FileCleanup(filename=key)
+        db.add(task)
+        db.commit()
+        try:
+            target = path.open("xb")
+        except FileExistsError:
+            db.delete(task)
+            db.commit()
+            raise HTTPException(409, "Storage name conflict") from None
 
-    db.delete(document)
-    db.commit()
+        with target:
+            target.write(data)
+            target.flush()
+            os.fsync(target.fileno())
 
-    return {"message": "Document deleted successfully"}
+        row = Document(filename=name, filepath=path.as_posix())
+        db.add(row)
+        db.delete(task)
+        db.flush()
+        synchronize(db, required_id=row.id)
+        return DocumentResponse.model_validate(row)
+
+
+def get_documents():
+    with catalog() as db:
+        synchronize(db)
+        return [DocumentResponse.model_validate(row) for row in rows(db)]
+
+
+def delete_document(document_id: int):
+    with catalog() as db:
+        row = db.get(Document, document_id)
+        if row is None:
+            raise HTTPException(404, "Document not found")
+        path = document_path(row)
+        # Delete membership and record cleanup atomically. No file is removed
+        # until indexing and commit succeed. Shared legacy files remain live.
+        db.merge(FileCleanup(filename=path.name))
+        db.delete(row)
+        synchronize(db)
+        recover(db)
+        if db.get(FileCleanup, path.name):
+            return {
+                "message": "Document removed from search. File cleanup pending.",
+                "cleanup_pending": True,
+            }
+        return {"message": "Document deleted successfully"}

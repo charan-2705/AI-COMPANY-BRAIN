@@ -4,32 +4,10 @@ import secrets
 import subprocess
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
 from jose import jwt
 from sqlalchemy import create_engine, text
-
-
-@pytest.fixture(scope="module")
-def client(tmp_path_factory):
-    with pytest.MonkeyPatch.context() as patch:
-        patch.chdir(tmp_path_factory.mktemp("access"))
-        patch.setenv("DATABASE_URL", "sqlite:///./test.db")
-        patch.setenv("SECRET_KEY", secrets.token_urlsafe(48))
-        patch.setenv("ALGORITHM", "HS256")
-        patch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
-        patch.setitem(sys.modules, "app.services.rag_service", SimpleNamespace(
-            reload_vector_store=lambda: None,
-            ask_rag=lambda q: {"answer": "test", "source": None},
-        ))
-        from app.main import app
-        from app.core.database import engine
-        assert engine.url.database == "./test.db"
-        with TestClient(app) as test_client:
-            yield test_client
-        engine.dispose()
 
 
 def change_role(email, role):
@@ -112,17 +90,17 @@ def test_account_lifecycle(client):
     assert client.post("/api/chat/", headers=headers, json={"question": "hi"}).status_code == 200
     files = {"file": ("example.txt", b"demo")}
     assert client.post("/api/upload/", headers=headers, files=files).status_code == 403
-    assert not Path("uploads/example.txt").exists()
+    assert not any(Path("uploads").glob("*.txt"))
     change_role(profile["email"], "admin")
     result = client.post("/api/upload/", headers=headers, files=files)
     assert result.status_code == 200
     path = docs + str(result.json()["id"])
     change_role(profile["email"], "employee")
     assert client.delete(path, headers=headers).status_code == 403
-    assert Path("uploads/example.txt").exists()
+    assert any(Path("uploads").glob("*.txt"))
     change_role(profile["email"], "admin")
     assert client.delete(path, headers=headers).status_code == 200
-    assert not Path("uploads/example.txt").exists()
+    assert not any(Path("uploads").glob("*.txt"))
     change_role(profile["email"], "pending")
     assert client.get(docs, headers=headers).status_code == 403
     with SessionLocal() as db:
