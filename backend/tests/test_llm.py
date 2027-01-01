@@ -32,21 +32,21 @@ def test_local_protocol(monkeypatch):
         assert data["format"]["type"] == "object"
         return httpx.Response(200, json={
             "done": True,
-            "message": {"thinking": "hidden", "content": '<think>hidden</think>{"answer":"17 days","source":1}'}
+            "message": {"thinking": "hidden", "content": '<think>hidden</think>{"answer":"17 days","evidence":[{"source":1,"quote":"17 days"}]}'}
         })
 
     monkeypatch.setattr(httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handle), **kw))
-    assert llm.ask_llm("synthetic") == llm.Answer(answer="17 days", source=1)
+    assert llm.ask_llm("synthetic") == llm.Answer(answer="17 days", evidence=[{"source": 1, "quote": "17 days"}])
     assert requests == ["/api/show", "/api/chat"]
 
 
 @pytest.mark.parametrize("reply", [
     {"done": False}, {"done": True, "message": {}},
-    {"done": True, "done_reason": "length", "message": {"content": '{"answer":"short","source":1}'}},
-    {"done": True, "message": {"content": '{"answer":"<think>not finished","source":1}'}},
-    {"done": True, "message": {"content": '{"answer":"hidden</think>answer","source":1}'}},
-    {"done": True, "message": {"content": '{"answer":"","source":1}'}},
-    {"done": True, "message": {"content": '{"answer":"invalid","source":4}'}},
+    {"done": True, "done_reason": "length", "message": {"content": '{"answer":"short","evidence":[{"source":1,"quote":"17 days"}]}'}},
+    {"done": True, "message": {"content": '{"answer":"<think>not finished","evidence":[{"source":1,"quote":"17 days"}]}'}},
+    {"done": True, "message": {"content": '{"answer":"hidden</think>answer","evidence":[{"source":1,"quote":"17 days"}]}'}},
+    {"done": True, "message": {"content": '{"answer":"","evidence":[{"source":1,"quote":"17 days"}]}'}},
+    {"done": True, "message": {"content": '{"answer":"invalid","evidence":[{"source":4,"quote":"bad"}]}'}},
     {"done": True, "message": {"content": "unstructured response"}},
 ])
 def test_invalid_responses_are_not_returned(monkeypatch, reply):
@@ -98,6 +98,6 @@ def test_unavailable_provider(monkeypatch, failure, status):
 
 
 def test_strip_inline_reasoning():
-    content = json.dumps({"answer": "<think>\nhidden\n</think>\n17 days", "source": 1})
+    content = json.dumps({"answer": "<think>\nhidden\n</think>\n17 days", "evidence": [{"source": 1, "quote": "17 days"}]})
     result = llm._parse_answer({"done": True, "message": {"content": content}})
     assert result.answer == "17 days"

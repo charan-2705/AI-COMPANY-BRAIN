@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import load_only
 
 from app.core.database import SessionLocal
-from app.document_loader import MAX_BYTES, extract_text, safe_name
+from app.document_loader import MAX_BYTES, extract_sections, safe_name
 from app.models.document import Document, FileCleanup, SearchCache
 from app.services.embedding_service import MODEL_ID, create_embeddings
 from app.services.vector_store import VectorStore
@@ -33,7 +33,7 @@ class Snapshot:
 
 _snapshot = None
 # Bump when the splitter, encoding configuration or stored format changes.
-CACHE_FORMAT = f"{MODEL_ID}:flat-l2:500-100:v1"
+CACHE_FORMAT = f"{MODEL_ID}:flat-l2:500-100:pages-v2"
 
 
 def checked_path(name):
@@ -179,7 +179,7 @@ def synchronize(db, *, required_id=None):
             if entry[-1] is None:
                 raise HTTPException(409, "Missing or unsafe file")
             with document_path(row).open("rb") as stream:
-                text = extract_text(row.filename, stream.read(MAX_BYTES + 1))
+                sections = extract_sections(row.filename, stream.read(MAX_BYTES + 1))
         except HTTPException:
             if row.id == required_id:
                 raise
@@ -187,7 +187,7 @@ def synchronize(db, *, required_id=None):
             row.status = "Unavailable"
             continue
         row.status = "Indexed"
-        parts = split_documents([{"filename": row.filename, "text": text}])
+        parts = split_documents(sections)
         chunks.extend(dict(part, document_id=row.id) for part in parts)
 
     if chunks:

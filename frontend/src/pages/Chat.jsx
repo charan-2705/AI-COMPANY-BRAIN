@@ -59,9 +59,9 @@ function Chat() {
         {
           id: Date.now() + 1,
           sender: "ai",
-          text: response.data.source
-            ? `${response.data.answer}\n\n📄 Source: ${response.data.source}`
-            : response.data.answer,
+          text: response.data.answer,
+          citations: response.data.citations ?? (response.data.source
+            ? [{ filename: response.data.source }] : []),
         },
       ]);
     } catch (error) {
@@ -156,6 +156,20 @@ function Chat() {
                     <Typography sx={{ fontSize: "14px", lineHeight: 1.55, fontWeight: isAI ? 400 : 500 }}>
                       {msg.text}
                     </Typography>
+                    {msg.citations?.map((citation, index) => (
+                      <Box key={index} sx={{ mt: 1.5, pl: 1.5, borderLeft: "3px solid #A5B4FC", overflowWrap: "anywhere" }}>
+                        <Typography variant="caption" sx={{ fontWeight: 700, color: "#3730A3" }}>
+                          {citation.filename}
+                          {citation.page && ` · Page ${citation.page}`}
+                          {citation.chunk && ` · Chunk ${citation.chunk}`}
+                        </Typography>
+                        {citation.excerpt && (
+                          <Typography component="blockquote" sx={{ m: 0, mt: 0.5, color: "#475569", fontSize: 13 }}>
+                            “{citation.excerpt}”
+                          </Typography>
+                        )}
+                      </Box>
+                    ))}
                   </Card>
                 </Stack>
               );

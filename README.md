@@ -206,7 +206,11 @@ $env:OLLAMA_TIMEOUT_SECONDS = "120"
 
 Setup does not pull models. Choose an installed local model that supports structured responses. The first encoding request loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
 
-For each document question the backend checks the local model with `/api/show` before sending excerpts to `/api/chat`. It disables thinking, requests a structured answer and maps the selected excerpt number to its filename. Unsupported questions should receive an unavailable-information message with no source. The model can still make factual or citation errors. Only loopback hosts are accepted. Remote model aliases, redirects and environment proxies are excluded.
+For each document question the backend checks the local model with `/api/show` before sending excerpts to `/api/chat`. It disables thinking and requests a concise answer with supporting quotes. Only loopback hosts are accepted. Remote model aliases, redirects and environment proxies are excluded.
+
+Chat responses include a `citations` list with document ID, filename, one-based document chunk number, PDF page number and supporting excerpt. TXT and DOCX have no reliable page numbers. The legacy `source` field retains the first filename. The new page-aware format rebuilds older search caches once. PDF chunks never cross page boundaries.
+
+The server checks quotes against retrieved text after normalizing whitespace. Missing evidence, unverified quotes, unsupported numbers or low word overlap trigger an unavailable-information response without citations. These checks can reject valid paraphrases and cannot prove that a quote supports every claim.
 
 To run the optional live smoke check from `backend/`, use `uv run --no-sync python check_local_rag.py`. This targets Qwen3 4B on port 11434 with cached embeddings and synthetic data in a temporary directory. It checks two document answers and an unsupported question. The regular test suite does not call Ollama.
 

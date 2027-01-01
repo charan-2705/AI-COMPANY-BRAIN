@@ -49,6 +49,13 @@ def check():
                         raise RuntimeError(f"Chat failed with HTTP {response.status_code}")
                     result = response.json()
                     answer = result["answer"]
+                    citations = result["citations"]
+                    if source:
+                        assert citations[0]["filename"] == source
+                        assert expected in citations[0]["excerpt"]
+                        assert citations[0]["chunk"] == 1 and citations[0]["page"] is None
+                    else:
+                        assert not citations
                     if (expected not in answer or result["source"] != source
                             or "think>" in answer.lower() or len(answer) > 180):
                         raise RuntimeError(f"Unexpected answer or citation for {question}")

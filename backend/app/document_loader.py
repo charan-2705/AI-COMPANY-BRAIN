@@ -52,7 +52,7 @@ def _docx(data):
         yield paragraph.text
 
 
-def extract_text(name: str, data: bytes) -> str:
+def extract_sections(name: str, data: bytes) -> list[dict]:
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Document exceeds 10 MiB")
     extension = Path(name).suffix.lower()
@@ -80,6 +80,13 @@ def extract_text(name: str, data: bytes) -> str:
         text = "\n".join(lines).strip()
         if not text:
             raise ValueError
-        return text
+        if extension == ".pdf":
+            return [{"filename": name, "page": number, "text": line.strip()}
+                    for number, line in enumerate(lines, 1) if line.strip()]
+        return [{"filename": name, "page": None, "text": text}]
     except Exception:
         raise HTTPException(422, "Invalid, unreadable or over-complex document") from None
+
+
+def extract_text(name: str, data: bytes) -> str:
+    return "\n".join(section["text"] for section in extract_sections(name, data))

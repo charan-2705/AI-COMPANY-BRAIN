@@ -1,4 +1,5 @@
 """Isolated real SQLite, parsers, auth and FAISS. No model downloads or inference."""
+import json
 import secrets
 import sys
 from types import SimpleNamespace
@@ -26,8 +27,13 @@ def client(tmp_path_factory):
         from app.main import app
         from app.core.database import engine
         from app.services import rag_service
-        from app.services.llm_service import Answer
-        patch.setattr(rag_service, "ask_llm", lambda prompt: Answer(answer=prompt, source=1))
+        from app.services.llm_service import Answer, Evidence
+
+        def echo(prompt):
+            text = json.loads(prompt)["excerpts"][0]["text"]
+            return Answer(answer=text, evidence=[Evidence(source=1, quote=text)])
+
+        patch.setattr(rag_service, "ask_llm", echo)
         assert engine.url.database == "./test.db"
         with TestClient(app) as test_client:
             yield test_client

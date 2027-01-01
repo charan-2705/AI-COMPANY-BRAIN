@@ -10,10 +10,16 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from app.services.prompt_service import SYSTEM_PROMPT
 
 
+class Evidence(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    source: int = Field(ge=1, le=3)
+    quote: str = Field(min_length=1, max_length=500)
+
+
 class Answer(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
     answer: str
-    source: int = Field(ge=0, le=3)
+    evidence: list[Evidence] = Field(max_length=3)
 
 
 def _settings():
@@ -44,9 +50,9 @@ def _parse_answer(response):
     text = re.sub(r"^\s*<think>.*?</think>\s*", "", result.answer, flags=re.I | re.S).strip()
     if re.search(r"<\s*/?\s*(?:think|thinking|analysis)\b", text, re.I):
         raise ValueError
-    if result.source and not text:
+    if result.evidence and not text:
         raise ValueError
-    return Answer(answer=text, source=result.source)
+    return Answer(answer=text, evidence=result.evidence)
 
 
 def ask_llm(prompt: str) -> Answer:
