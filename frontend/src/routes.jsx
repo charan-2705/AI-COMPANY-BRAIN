@@ -7,16 +7,7 @@ import Upload from "./pages/Upload";
 import Chat from "./pages/Chat";
 import Documents from "./pages/Documents";
 
-// Protected Route
-const PrivateRoute = ({ children, adminOnly = false }) => {
-  const token = localStorage.getItem("token");
-
-  if (!token) return <Navigate to="/login" replace />;
-  if (adminOnly && localStorage.getItem("role") !== "admin") {
-    return <Navigate to="/dashboard" replace />;
-  }
-  return children;
-};
+import PrivateRoute from "./components/PrivateRoute";
 
 export const router = createBrowserRouter([
   {

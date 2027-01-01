@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from jose import jwt
+import jwt
 from sqlalchemy import create_engine, text
 
 

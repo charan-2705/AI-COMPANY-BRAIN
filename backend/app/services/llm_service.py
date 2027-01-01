@@ -1,6 +1,8 @@
+import os
+
 import ollama
 
-MODEL = "gemma3:4b"
+MODEL = os.getenv("OLLAMA_MODEL", "gemma3:4b")
 
 def ask_llm(prompt: str):
     response = ollama.chat(

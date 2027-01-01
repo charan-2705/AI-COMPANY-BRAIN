@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
 from sqlalchemy.orm import Session
 
 from app.core.config import SECRET_KEY, ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES
@@ -47,11 +47,11 @@ def current_user(
         raise unauthorized
     try:
         claims = jwt.decode(credentials.credentials, SECRET_KEY, algorithms=[ALGORITHM],
-                            options={"require_exp": True, "require_sub": True})
+                            options={"require": ["exp", "sub", "email"]})
         user_id = int(claims["sub"])
         if not 0 < user_id < 2**63:
             raise unauthorized
-    except (JWTError, ValueError, TypeError, OverflowError):
+    except (jwt.InvalidTokenError, ValueError, TypeError, OverflowError):
         raise unauthorized from None
     user = db.get(User, user_id)
     if user is None or user.email != claims.get("email"):
