@@ -204,7 +204,7 @@ $env:OLLAMA_HOST = "http://127.0.0.1:11434"
 $env:OLLAMA_TIMEOUT_SECONDS = "120"
 ```
 
-Setup does not pull models. Choose an installed local model that supports structured responses. Live backend startup loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it on first use if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
+Setup does not pull models. Choose an installed local model that supports structured responses. The first encoding request loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
 
 For each document question the backend checks the local model with `/api/show` before sending excerpts to `/api/chat`. It disables thinking, requests a structured answer and maps the selected excerpt number to its filename. Unsupported questions should receive an unavailable-information message with no source. The model can still make factual or citation errors. Only loopback hosts are accepted. Remote model aliases, redirects and environment proxies are excluded.
 
@@ -293,7 +293,11 @@ serve it as static content.
   are indexed. Unregistered files are preserved and ignored. Missing or
   invalid legacy documents show as Unavailable. Restore the corresponding
   file from a trusted backup or have an operator review the record.
-- Startup creates the cleanup table and rebuilds the in-memory FAISS index.
+- SQLite stores the FAISS index and chunk metadata in the `search_cache`
+  table alongside document records. Startup restores a matching snapshot
+  without parsing or encoding files. Each backend process loads one shared
+  MiniLM model on its first encoding request. Keep database backups private
+  because the cache includes document text. Only restore trusted databases.
   Changes are serialized using a local file lock. Failed writes and index
   builds roll back. A committed deletion immediately removes search access.
   If physical removal fails, the API reports pending cleanup. Startup and
@@ -303,8 +307,11 @@ serve it as static content.
   change can return HTTP 409. Ask again against the current corpus. Previously
   displayed answers and backups are not erased by deleting a document.
 
-This design targets local storage. It rebuilds the full index on changes
-and checks file metadata on reads. It relies on a trusted filesystem and
+This design targets local storage. It checks file metadata on reads and
+encodes only new or changed files. Deletion removes matching vectors without
+re-embedding survivors. A missing, incompatible or corrupt persisted cache
+is rebuilt on startup. Each mutation still copies and serializes the flat
+index to support atomic rollback. It relies on a trusted filesystem and
 does not coordinate separate hosts. Content checks are not malware scanning
 or parser isolation. TXT validation checks UTF-8 and text characteristics.
 The current DOCX reader extracts paragraphs only. Tests use real FAISS,
