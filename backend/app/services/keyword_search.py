@@ -35,10 +35,48 @@ class BM25:
         return nsmallest(limit, scores, key=lambda row: (-scores[row], row))
 
 
-def reciprocal_rank_fusion(semantic, lexical, limit):
+def _fusion_scores(semantic, lexical):
     """Equal weights, one-based ranks. Prefer keyword hits on exact ties."""
     scores = defaultdict(float)
     for ranking in (lexical, semantic):
         for rank, row in enumerate(ranking, start=1):
             scores[row] += 1 / (60 + rank)
+    return scores
+
+
+def reciprocal_rank_fusion(semantic, lexical, limit):
+    scores = _fusion_scores(semantic, lexical)
+    return sorted(scores, key=scores.get, reverse=True)[:limit]
+
+
+def rerank(semantic, lexical, query, chunks, keyword_index, limit):
+    """Rerank the bounded candidate union using coverage and exact token phrases.
+
+    A bounded lexical bonus retains RRF as the primary relevance signal. No
+    keyword hits means the semantic ranking is returned unchanged.
+    """
+    if not lexical:
+        return semantic[:limit]
+    terms = _tokens(query)
+    if len(set(terms)) < 2:
+        return reciprocal_rank_fusion(semantic, lexical, limit)
+
+    weights = {
+        term: log1p((len(chunks) - len(keyword_index.postings[term]) + 0.5)
+                    / (len(keyword_index.postings[term]) + 0.5))
+        for term in dict.fromkeys(terms) if term in keyword_index.postings
+    }
+    total = sum(weights.values())
+    if not total:
+        return reciprocal_rank_fusion(semantic, lexical, limit)
+    phrase = " " + " ".join(terms) + " "
+    scores = _fusion_scores(semantic, lexical)
+    for row in scores:
+        tokens = _tokens(chunks[row]["text"])
+        present = set(tokens)
+        coverage = sum(weight for term, weight in weights.items() if term in present) / total
+        exact_phrase = phrase in (" " + " ".join(tokens) + " ")
+        # At most one quarter of a rank-one RRF contribution. Strong
+        # cross-retriever agreement remains more valuable than a phrase match.
+        scores[row] += (0.25 / 61) * (0.8 * coverage + 0.2 * exact_phrase)
     return sorted(scores, key=scores.get, reverse=True)[:limit]

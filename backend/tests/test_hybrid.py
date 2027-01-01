@@ -27,3 +27,17 @@ def test_keyword_rescues_result_outside_semantic_candidates():
     store.add([[100]], [exact])
     assert store.search([0], query="hr-42") == [exact, *chunks[:2]]
     assert store.search([0], query="unknown") == store.search([0]) == chunks[:3]
+
+
+def test_reranked_chunks_preserve_metadata_after_restore_and_delete():
+    store = VectorStore()
+    chunks = [
+        {"text": "leave leave leave annual administration", "document_id": 1, "chunk": 1},
+        {"text": "annual leave", "document_id": 2, "chunk": 2, "page": 4},
+    ]
+    store.add([[0], [1]], chunks)
+    restored = VectorStore.restore(store.serialize(), chunks)
+    for snapshot in (store, restored):
+        assert snapshot.search([0], k=1, query="annual leave") == [chunks[1]]
+    retained = restored.retain({1})
+    assert retained.search([0], k=1, query="annual leave") == [chunks[0]]
