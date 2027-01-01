@@ -1,6 +1,6 @@
 import faiss
 import numpy as np
-from app.services.keyword_search import BM25, reciprocal_rank_fusion
+from app.services.keyword_search import BM25, rerank
 
 
 class VectorStore:
@@ -54,5 +54,5 @@ class VectorStore:
         if self._keywords is None:
             self._keywords = BM25(self.chunks)
         lexical = self._keywords.rank(query, depth)
-        ranking = reciprocal_rank_fusion(semantic, lexical, k)
+        ranking = rerank(semantic, lexical, query, self.chunks, self._keywords, k)
         return [self.chunks[row] for row in ranking]

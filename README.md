@@ -141,7 +141,7 @@ AI-COMPANY-BRAIN/
 6. Embeddings are stored inside FAISS.
 7. User submits a question.
 8. The question is converted into an embedding.
-9. FAISS and BM25 each retrieve up to ten candidates. Reciprocal Rank Fusion sums `1 / (60 + rank)` across their one-based rankings and sends the best three distinct chunks to the model. Exact ties favor the keyword ranking. Without keyword hits the FAISS order is unchanged.
+9. FAISS and BM25 each retrieve up to ten candidates. Reciprocal Rank Fusion sums `1 / (60 + rank)` across their one-based rankings. A lightweight reranker adds a bounded IDF-weighted token coverage and exact normalized phrase bonus before sending the best three distinct chunks to the model. Without keyword hits the FAISS order is unchanged.
 10. Retrieved context is sent to the LLM.
 11. The LLM generates the final response.
 
