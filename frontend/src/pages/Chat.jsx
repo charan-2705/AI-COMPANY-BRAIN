@@ -62,8 +62,7 @@ function Chat() {
             : response.data.answer,
         },
       ]);
-    } catch (error) {
-      console.error(error);
+    } catch {
 
       setMessages((prev) => [
         ...prev,

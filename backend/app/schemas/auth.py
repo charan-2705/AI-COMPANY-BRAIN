@@ -1,4 +1,5 @@
 from pydantic import BaseModel, EmailStr
+from app.schemas.user import UserResponse
 
 
 class LoginRequest(BaseModel):
@@ -7,6 +8,7 @@ class LoginRequest(BaseModel):
 
 
 class Token(BaseModel):
+    user: UserResponse
     access_token: str
     token_type: str = "bearer"
 

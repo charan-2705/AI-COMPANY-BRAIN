@@ -32,8 +32,8 @@ function Upload() {
           status: doc.status,
         }))
       );
-    } catch (error) {
-      console.error("Failed to fetch documents:", error);
+    } catch {
+      setFiles([]);
     }
   };
 
@@ -62,8 +62,7 @@ function Upload() {
       alert("File uploaded successfully!");
       setSelectedFile(null);
       fetchDocuments();
-    } catch (err) {
-      console.error(err);
+    } catch {
       alert("Upload failed.");
     }
   };

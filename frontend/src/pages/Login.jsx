@@ -12,14 +12,13 @@ import {
   IconButton,
   InputAdornment,
 } from "@mui/material";
-import GoogleIcon from "@mui/icons-material/Google";
 import MicrosoftIcon from "@mui/icons-material/Microsoft";
 import Visibility from "@mui/icons-material/Visibility";
 import VisibilityOff from "@mui/icons-material/VisibilityOff";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 import { loginUser } from "../services/authService";
 import { GoogleLogin } from "@react-oauth/google";
-import api from "../services/api";
+import api, { saveSession } from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
@@ -40,16 +39,11 @@ function Login() {
     try {
   const response = await loginUser({ email, password });
 
-  localStorage.setItem("token", response.data.access_token);
-
-  if (response.data.user?.name) {
-    localStorage.setItem("username", response.data.user.name);
-  }
+  saveSession(response.data);
 
   navigate("/dashboard");
 } catch (error) {
-  console.error(error);
-  alert("Login failed. Check email/password.");
+  alert(error.response?.status === 403 ? "Your account needs local approval." : "Login failed. Check email/password.");
 }
   };
 
@@ -225,18 +219,11 @@ function Login() {
         credential: credentialResponse.credential,
       });
 
-      console.log("Google backend response:", response.data);
-
-      localStorage.setItem("token", response.data.access_token);
-
-      if (response.data.user?.name) {
-        localStorage.setItem("username", response.data.user.name);
-      }
+      saveSession(response.data);
 
       navigate("/dashboard", { replace: true });
     } catch (error) {
-      console.error("Google login error:", error);
-      alert("Google login backend failed");
+      alert(error.response?.status === 403 ? "Your account needs local approval." : "Google login failed");
     }
   }}
   onError={() => {

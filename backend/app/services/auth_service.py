@@ -55,20 +55,11 @@ def login_user(db: Session, email: str, password: str):
     if not user:
         return None
 
-    access_token = create_access_token(
-        data={"sub": user.email}
-    )
+    return session_for(user)
 
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "user": {
-            "id": user.id,
-            "name": user.name,
-            "email": user.email,
-        },
-    }
 
+def session_for(user: User):
+    return {"access_token": create_access_token(user), "token_type": "bearer", "user": user}
 
 
 def google_login(db: Session, credential: str):
@@ -79,6 +70,8 @@ def google_login(db: Session, credential: str):
             GOOGLE_CLIENT_ID,
         )
 
+        if idinfo.get("email_verified") is not True:
+            return None
         email = idinfo["email"]
         name = idinfo.get("name", "Google User")
 
@@ -98,15 +91,7 @@ def google_login(db: Session, credential: str):
         db.commit()
         db.refresh(user)
 
-    access_token = create_access_token(
-        data={"sub": user.email}
-    )
-
-    return {
-    "access_token": access_token,
-    "token_type": "bearer",
-    "user": {
-        "name": user.name,
-        "email": user.email,
-    },
-}
+    # Never link an OAuth identity to a password account by email alone.
+    if user.password != "GOOGLE_ACCOUNT":
+        return None
+    return session_for(user)

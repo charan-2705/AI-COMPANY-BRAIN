@@ -157,17 +157,29 @@ git clone <repository-url>
 
 ### Backend
 
-```bash
+Run these commands in PowerShell. Back up the SQLite database and uploads
+before the first upgrade. On startup, existing accounts without a role
+become employees. New password and Google registrations start pending.
+
+```powershell
 cd backend
 
 python -m venv venv
 
-venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
 
 pip install -r requirements.txt
 
+# Generate a session-only key for local development if no key is configured.
+$env:SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
 uvicorn app.main:app --reload
 ```
+
+For a persistent setup, configure SECRET_KEY in a private environment or
+ignored .env file using .env.example as a guide and skip the session-only
+assignment. Keep the key private and use the same one across workers.
+Changing the key invalidates sessions. The app requires HS256 and rejects
+missing, short and placeholder keys. Existing sessions need a fresh login.
 
 ### Frontend
 
@@ -187,12 +199,38 @@ npm run dev
 - JWT Token Authentication
 - Google OAuth Sign-In
 
+Send the access token as an Authorization bearer token. Employees can list
+documents and chat against the shared corpus. Admins can also upload and
+delete documents. Pending accounts cannot sign in or use these endpoints.
+
+After the first startup, a trusted operator can approve an account using
+the same backend directory, Python environment and database configuration.
+Verify the person's identity independently before granting access, especially
+for password signups, which do not verify email ownership. Replace the example
+email and choose one command.
+
+```powershell
+python -m app.manage_access person@example.com employee
+python -m app.manage_access person@example.com admin
+python -m app.manage_access person@example.com pending
+```
+
+Role changes apply on the next API request. Sign in again to refresh the
+navigation. Google accounts require a verified email. Use the original
+sign-in method for an existing password account.
+
+Run the offline access tests from backend with the virtual environment active.
+
+```powershell
+python -m pip install -r requirements-test.txt
+python -m pytest tests -q
+```
+
 ---
 
 ## Future Enhancements
 
 - Multi-user collaboration
-- Role-Based Access Control (RBAC)
 - Document versioning
 - Multi-language document support
 - Hybrid Search (Keyword + Semantic Search)

@@ -50,26 +50,19 @@ function Register() {
   }
 
   try {
-    const response = await registerUser({
+    await registerUser({
       name: formData.name,
       email: formData.email,
       password: formData.password,
     });
 
-    console.log(response);
-
-    alert("Registration Successful!");
+    alert("Registration complete. Ask your administrator to approve your account before signing in.");
 
     navigate("/login");
   } catch (err) {
-    console.error(err);
-
-    if (err.response) {
-      console.log(err.response.data);
-      alert(JSON.stringify(err.response.data));
-    } else {
-      alert(err.message);
-    }
+    alert(err.response?.status === 422
+      ? "Check your details. Passwords require at least 8 characters and at most 72 UTF-8 bytes."
+      : err.response?.data?.detail || "Registration failed.");
   }
 };
 
