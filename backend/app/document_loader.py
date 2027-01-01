@@ -1,70 +1,85 @@
-import os
-from pypdf import PdfReader
+"""Validation shared by incoming documents and index reconstruction."""
+import re
+import unicodedata
+from io import BytesIO
+from pathlib import Path, PureWindowsPath
+from zipfile import ZipFile
+
 from docx import Document
+from fastapi import HTTPException
+from pypdf import PdfReader
 
-DOCUMENTS_FOLDER = "uploads"
-
-
-def read_pdf(file_path):
-    text = ""
-    reader = PdfReader(file_path)
-
-    for page in reader.pages:
-        page_text = page.extract_text()
-        if page_text:
-            text += page_text + "\n"
-
-    return text
+MAX_BYTES = 10 * 1024 * 1024
+MAX_TEXT = 1_000_000
+EXTENSIONS = {".txt", ".pdf", ".docx"}
 
 
-def read_docx(file_path):
-    doc = Document(file_path)
-    return "\n".join([para.text for para in doc.paragraphs])
+def safe_name(name: str) -> str:
+    name = unicodedata.normalize("NFKC", name or "")
+    if (not name or len(name.encode()) > 180 or name != name.strip()
+            or name.startswith(".") or ".." in name or name.endswith(".")
+            or re.search(r'[<>:"/\\|?*]', name)
+            or any(unicodedata.category(c).startswith("C") for c in name)
+            or PureWindowsPath(name).is_reserved()):
+        raise HTTPException(400, "Invalid document name")
+    if Path(name).suffix.lower() not in EXTENSIONS:
+        raise HTTPException(415, "Only PDF, DOCX and TXT files are supported")
+    return name
 
 
-def read_txt(file_path):
-    with open(file_path, "r", encoding="utf-8") as f:
-        return f.read()
+def _pdf(data):
+    if not data.startswith(b"%PDF-") or b"%%EOF" not in data[-1024:]:
+        raise ValueError
+    pdf = PdfReader(BytesIO(data), strict=True)
+    if pdf.is_encrypted or len(pdf.pages) > 500:
+        raise ValueError
+    for page in pdf.pages:
+        yield page.extract_text() or ""
 
 
-def load_documents():
-    documents = []
+def _docx(data):
+    if not data.startswith(b"PK\x03\x04"):
+        raise ValueError
+    with ZipFile(BytesIO(data)) as archive:
+        entries = archive.infolist()
+        names = set(archive.namelist())
+        if (len(entries) > 1500 or len(entries) != len(names)
+                or not {"[Content_Types].xml", "word/document.xml"} <= names
+                or sum(item.file_size for item in entries) > 40 * 1024 * 1024
+                or any(n.lower().endswith("vbaproject.bin") for n in names)):
+            raise ValueError
+    for paragraph in Document(BytesIO(data)).paragraphs:
+        yield paragraph.text
 
-    # Create documents folder if it doesn't exist
-    if not os.path.exists(DOCUMENTS_FOLDER):
-        os.makedirs(DOCUMENTS_FOLDER)
-        print("Created documents folder.")
-        return documents
 
-    files = os.listdir(DOCUMENTS_FOLDER)
+def extract_text(name: str, data: bytes) -> str:
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Document exceeds 10 MiB")
+    extension = Path(name).suffix.lower()
+    try:
+        if extension == ".txt":
+            text = data.decode("utf-8-sig")
+            if (text.lstrip().startswith("%PDF-")
+                    or any(not ch.isprintable() and not ch.isspace() for ch in text)):
+                raise ValueError
+            parts = [text]
+        elif extension == ".pdf":
+            parts = _pdf(data)
+        elif extension == ".docx":
+            parts = _docx(data)
+        else:
+            raise ValueError
 
-    if len(files) == 0:
-        print("No documents found.")
-        return documents
-
-    for filename in files:
-        path = os.path.join(DOCUMENTS_FOLDER, filename)
-
-        try:
-            if filename.endswith(".pdf"):
-                text = read_pdf(path)
-
-            elif filename.endswith(".docx"):
-                text = read_docx(path)
-
-            elif filename.endswith(".txt"):
-                text = read_txt(path)
-
-            else:
-                continue
-
-            if text.strip():
-                documents.append({
-                    "filename": filename,
-                    "text": text
-                })
-
-        except Exception as e:
-            print(f"Skipping {filename}: {e}")
-
-    return documents
+        lines = []
+        size = 0
+        for part in parts:
+            size += len(part) + 1
+            if size > MAX_TEXT + 1:
+                raise ValueError
+            lines.append(part)
+        text = "\n".join(lines).strip()
+        if not text:
+            raise ValueError
+        return text
+    except Exception:
+        raise HTTPException(422, "Invalid, unreadable or over-complex document") from None

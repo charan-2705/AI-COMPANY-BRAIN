@@ -10,3 +10,10 @@ class Document(Base):
     filename = Column(String, nullable=False)
     filepath = Column(String, nullable=False)
     status = Column(String, default="Uploaded")
+
+
+class FileCleanup(Base):
+    """Durable work left by an interrupted upload or committed deletion."""
+
+    __tablename__ = "document_file_cleanup"
+    filename = Column(String, primary_key=True)

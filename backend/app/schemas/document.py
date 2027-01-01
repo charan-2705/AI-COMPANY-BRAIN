@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class DocumentCreate(BaseModel):
@@ -8,8 +8,6 @@ class DocumentCreate(BaseModel):
 class DocumentResponse(BaseModel):
     id: int
     filename: str
-    filepath: str
     status: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

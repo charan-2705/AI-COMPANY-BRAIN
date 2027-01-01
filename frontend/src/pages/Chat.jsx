@@ -62,14 +62,15 @@ function Chat() {
             : response.data.answer,
         },
       ]);
-    } catch {
-
+    } catch (error) {
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           sender: "ai",
-          text: "Sorry, I could not get a response from the server.",
+          text: error.response?.status === 409
+            ? "Documents changed during this request. Please ask again."
+            : "Sorry, I could not get a response from the server.",
         },
       ]);
     }

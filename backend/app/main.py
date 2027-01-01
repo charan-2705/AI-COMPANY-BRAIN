@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -14,7 +15,8 @@ from app.models.chat import Chat
 
 # Routers
 from app.api.auth import router as auth_router
-from app.api.upload import router as upload_router
+from app.api.upload import router as upload_router, UploadLimit
+from app.services.catalog import catalog, synchronize
 from app.api.documents import router as documents_router
 from app.api.chat import router as chat_router
 
@@ -22,7 +24,15 @@ from app.api.chat import router as chat_router
 Base.metadata.create_all(bind=engine)
 migrate_roles(engine)
 
+@asynccontextmanager
+async def lifespan(app):
+    with catalog() as db:
+        synchronize(db)
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="CortexAI Backend",
     description="Enterprise Knowledge Assistant",
     version="1.0.0",
@@ -36,6 +46,7 @@ async def validation_error(request, exc):
     return await request_validation_exception_handler(request, exc)
 
 
+app.add_middleware(UploadLimit)
 # CORS
 app.add_middleware(
     CORSMiddleware,
