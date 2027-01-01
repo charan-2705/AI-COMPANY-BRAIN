@@ -1,0 +1,68 @@
+# Python environments and generated files
+.venv/
+venv/
+env/
+.env/
+virtualenv/
+__pycache__/
+*.py[co]
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage*
+htmlcov/
+
+# Dependencies, caches and builds
+node_modules/
+.cache/
+.vite/
+.vite-temp/
+*.tsbuildinfo
+build/
+dist/
+dist-ssr/
+coverage/
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local databases, journals and backups
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.sqlite3
+*.sqlite3-*
+*.sqlite3.*
+
+# User content. Keep only the bundled example in the CLI input folder.
+uploads/
+/ai/documents/*
+!/ai/documents/.gitkeep
+!/ai/documents/sample_company_policy.txt
+
+# Generated search data. ai/vector_db also contains Python source.
+*.faiss
+*.index
+*.pkl
+*.npy
+*.npz
+faiss_index/
+faiss_store/
+vector_store/
+indexes/
+/ai/vector_db/*.bin
+/ai/vector_db/*.json
