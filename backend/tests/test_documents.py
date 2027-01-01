@@ -133,6 +133,22 @@ def test_delete_removes_vectors_context_and_citation(api, monkeypatch):
     assert api.delete(second).status_code == 404
 
 
+@pytest.mark.parametrize("source,expected", [(0, None), (2, "b.txt"), (3, None)])
+def test_citation_must_match_retrieved_excerpt(api, monkeypatch, source, expected):
+    from app.services import rag_service
+    from app.services.llm_service import Answer
+    api.upload("a.txt", b"apple")
+    api.upload("b.txt", b"pear")
+    monkeypatch.setattr(rag_service, "ask_llm", lambda _: Answer(answer="pear", source=source))
+    result = api.ask()
+    if source == 3:
+        assert result.status_code == 502
+    else:
+        assert result.status_code == 200 and result.json()["source"] == expected
+        if source == 0:
+            assert "not available" in result.json()["answer"]
+
+
 def test_delete_during_inference_discards_reply(api, monkeypatch):
     from app.services import rag_service
     from app.services.upload_service import delete_document
