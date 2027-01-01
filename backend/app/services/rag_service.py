@@ -22,4 +22,9 @@ def ask_rag(query: str):
     with catalog() as db:
         if synchronize(db).version != snapshot.version:
             raise HTTPException(409, "Documents changed. Please ask again.")
-        return {"answer": answer, "source": retrieved[0]["filename"] if retrieved else None}
+        if answer.source == 0:
+            return {"answer": "The information is not available in the uploaded documents.",
+                    "source": None}
+        if answer.source > len(retrieved):
+            raise HTTPException(502, "Ollama returned an invalid document reference.")
+        return {"answer": answer.answer, "source": retrieved[answer.source - 1]["filename"]}

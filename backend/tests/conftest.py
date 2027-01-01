@@ -23,10 +23,11 @@ def client(tmp_path_factory):
         patch.setenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
         patch.setitem(sys.modules, "app.services.embedding_service",
                       SimpleNamespace(create_embeddings=vectors))
-        patch.setitem(sys.modules, "app.services.llm_service",
-                      SimpleNamespace(ask_llm=lambda prompt: prompt))
         from app.main import app
         from app.core.database import engine
+        from app.services import rag_service
+        from app.services.llm_service import Answer
+        patch.setattr(rag_service, "ask_llm", lambda prompt: Answer(answer=prompt, source=1))
         assert engine.url.database == "./test.db"
         with TestClient(app) as test_client:
             yield test_client

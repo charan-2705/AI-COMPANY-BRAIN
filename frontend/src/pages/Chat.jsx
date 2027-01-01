@@ -30,11 +30,13 @@ function Chat() {
   ]);
 
   const [input, setInput] = useState("");
+  const [pending, setPending] = useState(false);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
 
-    if (!input.trim()) return;
+    if (pending || !input.trim()) return;
+    setPending(true);
 
     const userText = input;
 
@@ -63,16 +65,20 @@ function Chat() {
         },
       ]);
     } catch (error) {
+      const status = error.response?.status;
+      const detail = error.response?.data?.detail;
       setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           sender: "ai",
-          text: error.response?.status === 409
-            ? "Documents changed during this request. Please ask again."
+          text: [409, 502, 503, 504].includes(status) && typeof detail === "string"
+            ? detail
             : "Sorry, I could not get a response from the server.",
         },
       ]);
+    } finally {
+      setPending(false);
     }
   };
 
@@ -96,7 +102,7 @@ function Chat() {
                 </Typography>
                 <Typography variant="caption" sx={{ color: "#64748B", fontWeight: 500, display: "flex", alignItems: "center", gap: 1 }}>
                   <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#10B981", display: "inline-block" }} />
-                  Ready to answer from uploaded knowledge files
+                  <span role="status">{pending ? "Searching documents and generating a local answer…" : "Ask about your uploaded documents"}</span>
                 </Typography>
               </Box>
             </Stack>
@@ -183,7 +189,7 @@ function Chat() {
                     },
                   },
                 }}
-                InputProps={{
+                slotProps={{ input: {
                   startAdornment: (
                     <InputAdornment position="start">
                       <IconButton size="small" sx={{ color: "#94A3B8", borderRadius: "6px", "&:hover": { color: "#475569", background: "#F1F5F9" } }}>
@@ -195,7 +201,8 @@ function Chat() {
                     <InputAdornment position="end">
                       <IconButton 
                         type="submit" 
-                        disabled={!input.trim()}
+                        aria-label="Send question"
+                        disabled={pending || !input.trim()}
                         sx={{ 
                           bgcolor: input.trim() ? "#0F172A" : "transparent", 
                           color: input.trim() ? "#FFFFFF" : "#CBD5E1",
@@ -215,7 +222,7 @@ function Chat() {
                       </IconButton>
                     </InputAdornment>
                   ),
-                }}
+                } }}
               />
             </Box>
           </Box>

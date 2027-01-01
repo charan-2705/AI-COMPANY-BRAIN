@@ -190,10 +190,25 @@ The root `.env.example` documents backend settings. If an existing `.env` is emp
 | --- | --- |
 | `DATABASE_URL` | Defaults to SQLite in the backend working directory. |
 | `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | HS256 only, 60 minutes by default. |
-| `OLLAMA_HOST`, `OLLAMA_MODEL` | Local Ollama address and model tag. The default tag is `gemma3:4b`. |
+| `OLLAMA_HOST`, `OLLAMA_MODEL` | Local HTTP address with a port and installed model tag. Defaults to `http://127.0.0.1:11434` and `qwen3:4b`. |
+| `OLLAMA_TIMEOUT_SECONDS` | Timeout per Ollama operation, 1–600 seconds. Defaults to 120 with at most 5 seconds to connect. |
 | `VITE_API_BASE_URL` | Optional browser API origin in `frontend/.env.local`. See `frontend/.env.example`. Vite exposes this value publicly. |
 
-For document answers, start [Ollama](https://ollama.com/) locally and run `ollama list`. Set `OLLAMA_MODEL` to an already installed local tag such as `qwen3:4b`. Setup does not pull models. Live backend startup loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it on first use if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
+### Local Qwen3 4B
+
+Start [Ollama](https://ollama.com/) locally and run `ollama list`. If you have an existing root `.env`, check for an older `OLLAMA_MODEL` override. Update the model settings there or use these PowerShell session variables before starting the backend.
+
+```powershell
+$env:OLLAMA_MODEL = "qwen3:4b"
+$env:OLLAMA_HOST = "http://127.0.0.1:11434"
+$env:OLLAMA_TIMEOUT_SECONDS = "120"
+```
+
+Setup does not pull models. Choose an installed local model that supports structured responses. Live backend startup loads `sentence-transformers/all-MiniLM-L6-v2` and may fetch it on first use if uncached. Set `HF_HUB_OFFLINE=1` to use only an existing local cache. Google sign-in is optional and requires a client authorized for the browser origin.
+
+For each document question the backend checks the local model with `/api/show` before sending excerpts to `/api/chat`. It disables thinking, requests a structured answer and maps the selected excerpt number to its filename. Unsupported questions should receive an unavailable-information message with no source. The model can still make factual or citation errors. Only loopback hosts are accepted. Remote model aliases, redirects and environment proxies are excluded.
+
+To run the optional live smoke check from `backend/`, use `uv run --no-sync python check_local_rag.py`. This targets Qwen3 4B on port 11434 with cached embeddings and synthetic data in a temporary directory. It checks two document answers and an unsupported question. The regular test suite does not call Ollama.
 
 ### Start two terminals
 
@@ -229,6 +244,7 @@ Edit backend direct requirements in `backend/pyproject.toml`. In `backend/`, run
 | Empty document list or access changes missing | Use the same backend directory, database URL and signing key for the CLI and server. Check the active role. |
 | Browser request fails | Verify port 8000 and the frontend origin on port 5173. Restart Vite after changing its environment. |
 | Model unavailable | Check the Ollama service and exact installed tag. Restart the backend after changing settings. |
+| Chat returns 502, 503 or 504 | 502 indicates a failed or incomplete generation. Try a shorter question. For 503 check the local host, port and installed model. For 504 allow a longer timeout for cold starts and retry. |
 | Advisory check fails | Distinguish an unavailable registry from listed advisories. Retry network failures and review affected dependencies before upgrading. |
 
 ## Authentication
