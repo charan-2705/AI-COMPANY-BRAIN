@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Box,
+  Button,
+  MenuItem,
   Card,
   Stack,
   TextField,
@@ -16,7 +18,7 @@ import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined
 import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 
-import { sendMessage } from "../services/chatService";
+import { sendMessage, listChats, loadChat } from "../services/chatService";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
 
@@ -31,6 +33,47 @@ function Chat() {
 
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
+  const [chats, setChats] = useState([]);
+  const [active, setActive] = useState("");
+  const [warning, setWarning] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    listChats().then(({ data }) => {
+      if (live) setChats((current) => [
+        ...current, ...data.filter((item) => !current.some(
+          (c) => c.conversation_id === item.conversation_id)),
+      ]);
+    }).catch(() => {
+      if (live) setWarning("Could not load conversation history.");
+    });
+    const reset = (event) => {
+      if (!event.key || event.key === "token") window.location.reload();
+    };
+    window.addEventListener("storage", reset);
+    return () => {
+      live = false;
+      window.removeEventListener("storage", reset);
+    };
+  }, []);
+
+  const openChat = async (id) => {
+    setWarning("");
+    setPending(true);
+    try {
+      const turns = id ? (await loadChat(id)).data : [];
+      setMessages(turns.flatMap((turn, i) => [
+        { id: 2 * i, sender: "user", text: turn.question },
+        { id: 2 * i + 1, sender: "ai", text: turn.answer, citations: turn.citations },
+      ]));
+      setActive(id);
+      setInput("");
+    } catch {
+      setWarning("Could not open that conversation.");
+    } finally {
+      setPending(false);
+    }
+  };
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -52,7 +95,13 @@ function Chat() {
     setInput("");
 
     try {
-      const response = await sendMessage(userText);
+      const response = await sendMessage(userText, active);
+      const id = response.data.conversation_id;
+      setActive(id);
+      setChats((old) => [
+        { conversation_id: id, title: userText.trim().slice(0, 80) },
+        ...old.filter((item) => item.conversation_id !== id),
+      ]);
 
       setMessages((prev) => [
         ...prev,
@@ -98,14 +147,24 @@ function Chat() {
               </Box>
               <Box>
                 <Typography variant="subtitle2" sx={{ fontWeight: "600", color: "#0F172A", letterSpacing: "-0.01em" }}>
-                  Institutional Index Session
+                  Document chat
                 </Typography>
                 <Typography variant="caption" sx={{ color: "#64748B", fontWeight: 500, display: "flex", alignItems: "center", gap: 1 }}>
                   <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#10B981", display: "inline-block" }} />
                   <span role="status">{pending ? "Searching documents and generating a local answer…" : "Ask about your uploaded documents"}</span>
                 </Typography>
               </Box>
+              <TextField select size="small" label="Conversation" value={active}
+                disabled={pending} onChange={(event) => openChat(event.target.value)}
+                sx={{ width: 240, maxWidth: "40%" }}>
+                <MenuItem value="">New chat</MenuItem>
+                {chats.map(({ conversation_id: id, title }) => (
+                  <MenuItem key={id} value={id}>{title}</MenuItem>
+                ))}
+              </TextField>
+              <Button disabled={pending} onClick={() => openChat("")}>New chat</Button>
             </Stack>
+            {warning && <Typography role="alert" color="error">{warning}</Typography>}
           </Box>
 
           {/* Structured Corporate Message Board Layout */}

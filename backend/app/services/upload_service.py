@@ -3,9 +3,11 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import HTTPException, UploadFile
+from sqlalchemy import func
 
 from app.document_loader import MAX_BYTES, extract_text, safe_name
 from app.models.document import Document, FileCleanup
+from app.models.chat import Turn
 from app.schemas.document import DocumentResponse
 from app.services.catalog import catalog, checked_path, document_path, recover, rows, synchronize
 
@@ -66,6 +68,11 @@ def delete_document(document_id: int):
         # Delete membership and record cleanup atomically. No file is removed
         # until indexing and commit succeed. Shared legacy files remain live.
         db.merge(FileCleanup(filename=path.name))
+        # Clear direct and inherited evidence in the same transaction as deletion.
+        db.query(Turn).filter(
+            func.json_type(Turn.dependencies, f'$."{row.id}"').isnot(None)
+        ).update({Turn.answer: "Source no longer available.", Turn.citations: [],
+                  Turn.dependencies: {}}, synchronize_session=False)
         db.delete(row)
         synchronize(db)
         recover(db)
