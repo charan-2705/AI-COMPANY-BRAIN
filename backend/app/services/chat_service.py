@@ -1,11 +1,12 @@
 import hashlib
 import re
+from time import perf_counter
 from uuid import uuid4
 
 from fastapi import HTTPException
 from sqlalchemy import func
 
-from app.models.chat import Turn
+from app.models.chat import Turn, TurnTiming
 from app.services.catalog import catalog, synchronize
 from app.services.rag_service import ask_rag, grounded_reply
 
@@ -54,6 +55,7 @@ def history(user, key):
 
 
 def chat_with_ai(request, user):
+    started = perf_counter()
     question = request.question.strip()
     if not question:
         raise HTTPException(422, "Question cannot be empty")
@@ -85,8 +87,11 @@ def chat_with_ai(request, user):
         for citation in citations:
             doc = str(citation["document_id"])
             dependencies[doc] = versions[doc]
-        db.add(Turn(owner=user.id, email=user.email, conversation_id=key,
+        turn = Turn(owner=user.id, email=user.email, conversation_id=key,
                     question=question, answer=reply["answer"], citations=citations,
-                    dependencies=dependencies))
+                    dependencies=dependencies)
+        db.add(turn)
+        db.flush()
+        db.add(TurnTiming(turn_id=turn.id, elapsed_ms=(perf_counter() - started) * 1000))
         db.commit()
     return {**reply, "conversation_id": key}

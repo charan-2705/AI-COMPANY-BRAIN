@@ -277,6 +277,19 @@ Role changes apply on the next API request. Sign in again to refresh the
 navigation. Google accounts require a verified email. Use the original
 sign-in method for an existing password account.
 
+Use the local command above to grant the first admin access. Admins can then
+use **Dashboard → Account access** to approve employees, grant admin access
+or suspend another account by selecting Pending. Verify identity independently
+before approval. The dashboard prevents changes to your own role.
+
+The dashboard shows registered documents and approved users across the
+workspace. Employees see their own completed query counts and timings.
+Admins see workspace totals and the five most recent timed responses without
+question text or identities. Refresh to see changes. Counts include historical
+saved turns. The average covers only turns timed since this update, from
+chat service entry through saving the turn, excluding final commit and network
+time. Failed requests are excluded.
+
 ## Document handling
 
 Run from `backend/` with the updated requirements. Back up SQLite and
