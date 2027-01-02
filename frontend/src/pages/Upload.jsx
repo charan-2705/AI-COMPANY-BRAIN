@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -19,11 +19,16 @@ import api from "../services/api";
 
 function Upload() {
   const [selectedFile, setSelectedFile] = useState(null);
+  const picker = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [listState, setListState] = useState("loading");
   const [files, setFiles] = useState([]);
 
   const fetchDocuments = async () => {
     try {
       const response = await api.get("/api/documents/");
+      setListState("ready");
       setFiles(
         response.data.map((doc) => ({
           name: doc.filename,
@@ -33,7 +38,7 @@ function Upload() {
         }))
       );
     } catch {
-      setFiles([]);
+      setListState("error");
     }
   };
 
@@ -45,26 +50,28 @@ function Upload() {
     const file = event.target.files[0];
     if (!file) return;
     setSelectedFile(file);
+    event.target.value = "";
+    setNotice("");
   };
 
   const handleUpload = async () => {
-    if (!selectedFile) {
-      alert("Please select a file first.");
-      return;
-    }
-
+    if (!selectedFile || busy) return;
+    setBusy(true);
+    setNotice("Uploading and indexing...");
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
 
       await uploadDocument(formData);
 
-      alert("File uploaded successfully!");
+      setNotice("File uploaded successfully.");
       setSelectedFile(null);
-      fetchDocuments();
+      await fetchDocuments();
     } catch (error) {
       const message = error.response?.data?.detail;
-      alert(typeof message === "string" ? message : "Upload failed.");
+      setNotice(typeof message === "string" ? message : "Upload failed. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -75,7 +82,7 @@ function Upload() {
       <Box sx={{ display: "flex", width: "100%" }}>
         <Sidebar />
 
-        <Box sx={{ flex: 1, p: { xs: 3, md: 5 }, maxWidth: "1000px", margin: "0 auto" }}>
+        <Box component="main" sx={{ flex: 1, p: { xs: 3, md: 5 }, maxWidth: "1000px", margin: "0 auto" }}>
           <Box mb={4}>
             <Typography variant="h4" fontWeight="800">
               Upload Documents
@@ -88,14 +95,14 @@ function Upload() {
           <Card
             elevation={0}
             sx={{
-              p: 6,
+              p: { xs: 2, md: 6 },
               borderRadius: "16px",
               textAlign: "center",
               border: "2px dashed #E2E8F0",
               background: "#FFFFFF",
             }}
           >
-            <CloudUploadOutlinedIcon sx={{ fontSize: 56, color: "#94A3B8" }} />
+            <CloudUploadOutlinedIcon sx={{ fontSize: 56, color: "#64748B" }} />
 
             <Typography variant="h6" fontWeight="700" mt={2}>
               Browse and upload files
@@ -111,14 +118,15 @@ function Upload() {
               </Typography>
             )}
 
-            <Button component="label" variant="outlined" sx={{ mt: 3, borderRadius: "10px", textTransform: "none" }}>
+            <Button disabled={busy} onClick={() => picker.current.click()} variant="outlined" sx={{ mt: 3, borderRadius: "10px", textTransform: "none" }}>
               Browse Local System
-              <input hidden type="file" accept=".pdf,.docx,.txt" onChange={handleFileChange} />
             </Button>
+            <input ref={picker} hidden type="file" accept=".pdf,.docx,.txt" onChange={handleFileChange} />
 
-            <Button variant="contained" onClick={handleUpload} sx={{ mt: 3, ml: 2, borderRadius: "10px", textTransform: "none" }}>
+            <Button variant="contained" disabled={busy || !selectedFile} onClick={handleUpload} sx={{ mt: 3, ml: 2, borderRadius: "10px", textTransform: "none" }}>
               Upload
             </Button>
+            <Typography role="status">{notice}</Typography>
           </Card>
 
           <Card elevation={0} sx={{ mt: 4, p: 3, borderRadius: "16px", background: "#FFFFFF" }}>
@@ -129,8 +137,12 @@ function Upload() {
               <Chip label={`${files.length} files`} size="small" />
             </Box>
 
-            {files.length === 0 ? (
-              <Typography sx={{ color: "#94A3B8", textAlign: "center", py: 4 }}>
+            {listState === "error" ? (
+              <div role="alert">Could not load files. <Button onClick={fetchDocuments}>Retry</Button></div>
+            ) : listState === "loading" ? (
+              <Typography role="status">Loading files...</Typography>
+            ) : files.length === 0 ? (
+              <Typography sx={{ color: "#64748B", textAlign: "center", py: 4 }}>
                 No files uploaded yet.
               </Typography>
             ) : (
@@ -144,7 +156,7 @@ function Upload() {
                           <Typography sx={{ fontSize: "14px", fontWeight: 600 }}>
                             {file.name}
                           </Typography>
-                          <Typography sx={{ fontSize: "12px", color: "#94A3B8" }}>
+                          <Typography sx={{ fontSize: "12px", color: "#64748B" }}>
                             {file.status}
                           </Typography>
                         </Box>
@@ -154,7 +166,7 @@ function Upload() {
                     </Box>
 
                     <Box sx={{ mt: 1.5 }}>
-                      <LinearProgress variant="determinate" value={100} />
+                      <LinearProgress aria-label="Upload complete" variant="determinate" value={100} />
                     </Box>
                   </Box>
                 ))}

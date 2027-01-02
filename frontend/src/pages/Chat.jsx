@@ -15,7 +15,6 @@ import {
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import SmartToyOutlinedIcon from "@mui/icons-material/SmartToyOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
-import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
 
 import { sendMessage, listChats, loadChat } from "../services/chatService";
@@ -59,7 +58,7 @@ function Chat() {
 
   const openChat = async (id) => {
     setWarning("");
-    setPending(true);
+    setPending("history");
     try {
       const turns = id ? (await loadChat(id)).data : [];
       setMessages(turns.flatMap((turn, i) => [
@@ -138,10 +137,10 @@ function Chat() {
       <Box sx={{ display: "flex", flex: 1, width: "100%" }}>
         <Sidebar />
 
-        <Box sx={{ flex: 1, display: "flex", flexDirection: "column", height: "calc(100vh - 64px)" }}>
+        <Box component="main" sx={{ flex: 1, display: "flex", flexDirection: "column", height: "calc(100dvh - 64px)" }}>
           {/* Professional Minimal Header Section */}
-          <Box sx={{ px: 4, py: 2, background: "#FFFFFF", borderBottom: "1px solid #E2E8F0" }}>
-            <Stack direction="row" spacing={2} alignItems="center">
+          <Box sx={{ px: { xs: 2, md: 4 }, py: 2, background: "#FFFFFF", borderBottom: "1px solid #E2E8F0" }}>
+            <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" alignItems="center">
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: "6px", background: "#F1F5F9", border: "1px solid #E2E8F0" }}>
                 <AutoAwesomeIcon sx={{ fontSize: 16, color: "#475569" }} />
               </Box>
@@ -151,24 +150,24 @@ function Chat() {
                 </Typography>
                 <Typography variant="caption" sx={{ color: "#64748B", fontWeight: 500, display: "flex", alignItems: "center", gap: 1 }}>
                   <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#10B981", display: "inline-block" }} />
-                  <span role="status">{pending ? "Searching documents and generating a local answer…" : "Ask about your uploaded documents"}</span>
+                  <span role="status">{pending === "history" ? "Loading conversation..." : pending ? "Searching documents and generating a local answer…" : "Ask about your uploaded documents"}</span>
                 </Typography>
               </Box>
               <TextField select size="small" label="Conversation" value={active}
-                disabled={pending} onChange={(event) => openChat(event.target.value)}
-                sx={{ width: 240, maxWidth: "40%" }}>
+                disabled={Boolean(pending)} onChange={(event) => openChat(event.target.value)}
+                sx={{ width: 240, maxWidth: "60%" }}>
                 <MenuItem value="">New chat</MenuItem>
                 {chats.map(({ conversation_id: id, title }) => (
                   <MenuItem key={id} value={id}>{title}</MenuItem>
                 ))}
               </TextField>
-              <Button disabled={pending} onClick={() => openChat("")}>New chat</Button>
+              <Button disabled={Boolean(pending)} onClick={() => openChat("")}>New chat</Button>
             </Stack>
             {warning && <Typography role="alert" color="error">{warning}</Typography>}
           </Box>
 
           {/* Structured Corporate Message Board Layout */}
-          <Box sx={{ flex: 1, overflowY: "auto", px: 4, py: 4, display: "flex", flexDirection: "column", gap: 3, background: "#F8FAFC" }}>
+          <Box role="log" aria-label="Conversation" sx={{ flex: 1, overflowY: "auto", px: { xs: 2, md: 4 }, py: 4, display: "flex", flexDirection: "column", gap: 3, background: "#F8FAFC" }}>
             {messages.map((msg) => {
               const isAI = msg.sender === "ai";
 
@@ -241,6 +240,7 @@ function Chat() {
               <TextField
                 fullWidth
                 placeholder="Ask anything from your uploaded documents..."
+                disabled={pending === "history"}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 sx={{
@@ -262,20 +262,13 @@ function Chat() {
                     },
                   },
                 }}
-                slotProps={{ input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <IconButton size="small" sx={{ color: "#94A3B8", borderRadius: "6px", "&:hover": { color: "#475569", background: "#F1F5F9" } }}>
-                        <AttachFileOutlinedIcon sx={{ fontSize: 18 }} />
-                      </IconButton>
-                    </InputAdornment>
-                  ),
+                slotProps={{ htmlInput: { "aria-label": "Ask a question", maxLength: 8000 }, input: {
                   endAdornment: (
                     <InputAdornment position="end">
                       <IconButton 
                         type="submit" 
                         aria-label="Send question"
-                        disabled={pending || !input.trim()}
+                        disabled={Boolean(pending) || !input.trim()}
                         sx={{ 
                           bgcolor: input.trim() ? "#0F172A" : "transparent", 
                           color: input.trim() ? "#FFFFFF" : "#CBD5E1",

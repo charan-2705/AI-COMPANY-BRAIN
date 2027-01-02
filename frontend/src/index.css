@@ -7,7 +7,7 @@
 html,
 body,
 #root {
-  width: 100vw;
+  width: 100%;
   min-height: 100vh;
   margin: 0;
   padding: 0;
@@ -16,4 +16,25 @@ body,
 
 body {
   background: #f5f7fb;
+}
+.route-status {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #334155;
+}
+
+.route-status button {
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+  cursor: pointer;
+}
+
+:focus-visible, .MuiButtonBase-root.Mui-focusVisible {
+  outline: 3px solid #4f46e5;
+  outline-offset: 2px;
+}
+
+main {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

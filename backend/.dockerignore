@@ -1,0 +1,6 @@
+**
+!pyproject.toml
+!uv.lock
+!app/**/*.py
+!app/*.py
+app/**/__pycache__/

@@ -149,6 +149,56 @@ AI-COMPANY-BRAIN/
 
 ## Installation
 
+### Local Docker deployment
+
+Use Docker Engine with Compose v2 and Linux x86-64 containers. Run these
+commands from the repository root. The first build needs internet access
+for images and locked packages. Ollama and MiniLM run locally on CPU.
+The stack starts with a separate SQLite database and upload directory.
+It leaves existing host databases, model caches and uploads untouched.
+
+Create a private `.env.docker` once. This command requires Python 3 and
+refuses to overwrite an existing key. Keep the file private and untracked.
+
+```sh
+python -c "import secrets; open('.env.docker','x').write('DOCKER_SECRET_KEY='+secrets.token_urlsafe(48)+'\n')"
+docker compose --env-file .env.docker config --quiet
+docker compose --env-file .env.docker up -d --build --wait
+docker compose --env-file .env.docker ps
+```
+
+Open [CortexAI](http://127.0.0.1:8080) and check
+[service health](http://127.0.0.1:8080/health). Only the local web port is
+published. Nginx proxies the API. Ollama shares the API network namespace
+and binds to loopback. Health checks cover the web page, API, database
+readability and Ollama process. Model availability is checked separately.
+
+For first-time AI setup, check the container model list. Pull Qwen only
+if absent. The embedding command caches MiniLM ahead of the first upload.
+These initial model downloads need internet access and several GB of disk.
+
+```sh
+docker compose --env-file .env.docker exec ollama ollama list
+docker compose --env-file .env.docker exec ollama ollama pull qwen3:4b
+docker compose --env-file .env.docker exec api python -c "from app.services.embedding_service import create_embeddings; create_embeddings([dict(text='ready')])"
+```
+
+Register locally and verify the first operator's identity. Replace the
+example email before granting admin access.
+
+```sh
+docker compose --env-file .env.docker exec api python -m app.manage_access person@example.com admin
+```
+
+Sign in, upload a small test TXT document and ask for a cited answer.
+For Google sign-in the web origin must be authorized in the OAuth client.
+If startup fails, inspect `docker compose --env-file .env.docker logs --tail 50`
+locally. Check port 8080, available memory, the secret file and model list.
+Use `docker compose --env-file .env.docker down` to stop and remove containers.
+Keep the named volumes. The workspace volume holds SQLite, its index and
+uploads together. Back it up while stopped. The embeddings and generation
+volumes cache the models. Removing volumes deletes their contents.
+
 ### Prerequisites
 
 Use 64-bit Windows (AMD64) or Linux (x86-64), Git, Python 3.12, [Node.js 24 LTS](https://nodejs.org/en/download) and npm 11. The tested versions are Python 3.12.10, Node 24.24.0 (see `.node-version`), npm 11.20.0 and uv 0.12.5. The project uses CPU PyTorch and FAISS. A GPU is optional. Allow several GB for the environment and package caches.

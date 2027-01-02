@@ -87,7 +87,7 @@ function Dashboard() {
       <Box sx={{ display: "flex", flex: 1, width: "100%" }}>
         <Sidebar />
 
-        <Box sx={{ flex: 1, p: { xs: 4, md: 5 }, maxWidth: "1600px", margin: "0 auto", width: "100%" }}>
+        <Box component="main" sx={{ flex: 1, p: { xs: 2, md: 5 }, maxWidth: "1600px", margin: "0 auto", width: "100%" }}>
           
           {/* Header Dashboard Block */}
           <Box mb={4.5}>
@@ -146,7 +146,7 @@ function Dashboard() {
                       {card.value ?? "—"}
                     </Typography>
 
-                    <Typography sx={{ color: "#94A3B8", fontSize: "12px", fontWeight: 500 }}>
+                    <Typography sx={{ color: "#64748B", fontSize: "12px", fontWeight: 500 }}>
                       {card.trend}
                     </Typography>
                   </CardContent>
