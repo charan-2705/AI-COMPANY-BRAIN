@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="326" viewBox="0 0 1200 326" role="img" aria-labelledby="title">
+<title id="title">AI Company Brain — Local document search and cited answers</title>
+<defs>
+  <linearGradient id="ink" x2="1" y2=".45"><stop stop-color="#0a1026"/><stop offset=".7" stop-color="#172151"/><stop offset="1" stop-color="#25367b"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#9faaff"/><stop offset="1" stop-color="#55efda"/></linearGradient>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#adbeff" opacity=".25"/></pattern>
+  <g id="paper" stroke-linejoin="round">
+    <rect x="-79" y="-99" width="158" height="198" rx="18" fill="#243369" stroke="#939feb" stroke-width="2"/>
+    <path d="M-53-26H48M-53-9H28M-53 13H46M-53 32H6M-53 68H40" stroke="#95a7ea" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</defs>
+<rect width="1200" height="326" rx="22" fill="url(#ink)"/>
+<rect x="662" y="10" width="520" height="306" fill="url(#grid)"/>
+<g font-family="Inter,Segoe UI,Arial,sans-serif">
+  <path stroke="#61e7d7" stroke-width="3" d="M65 65h40"/>
+  <text x="121" y="71" fill="#82f3e4" font-weight="bold" font-size="17" letter-spacing="4">LOCAL DOCUMENT SEARCH</text>
+  <text x="60" y="163" font-size="75" font-weight="bold" letter-spacing="-3" fill="white">AI Company <tspan fill="url(#edge)">Brain</tspan></text>
+  <text x="65" y="215" font-size="28" fill="#d5ddfb">Ask a question. Read the supporting passage.</text>
+  <text x="66" y="273" font-size="17" fill="#b2c3ff" letter-spacing="2">PDF    /    DOCX    /    TXT</text>
+</g>
+<g transform="translate(939 161)">
+ <g fill="none" stroke="#92a9ff" opacity=".44">
+  <circle r="151"/><circle r="134" stroke-dasharray="4 8"/>
+  <path d="M-217 22h49l36-36h94M233-66h-55l-58 58h-54M191 118h-43L99 69"/>
+ </g>
+ <g fill="#65edda"><circle cx="-217" cy="22" r="5"/><circle cx="233" cy="-66" r="5"/><circle cx="191" cy="118" r="5"/><circle cx="-92" cy="-120" r="6"/></g>
+ <use href="#paper" transform="translate(-32 1) rotate(-17)"/>
+ <use href="#paper" transform="translate(28 -2) rotate(15)"/>
+ <rect x="-79" y="-99" width="158" height="198" rx="18" fill="#edf1ff"/>
+ <g stroke-width="7" stroke-linecap="round">
+  <path d="M-52-63h49" stroke="#4644bd"/><path d="M-52-35h104M-52-18h69M-52 60h37" stroke="#b1bce3"/>
+ </g>
+ <rect x="-56" width="114" height="38" rx="7" fill="#9bf6df"/>
+ <path d="M-45 12h88M-45 26h61" stroke="#175e65" stroke-width="5" stroke-linecap="round"/>
+ <path d="M43 12h78l34-34" fill="none" stroke="#65edda" stroke-width="3"/>
+ <circle cx="43" cy="12" r="6" fill="#175e65"/>
+ <path d="M49 39h70a13 13 0 0 1 13 13v42a13 13 0 0 1-13 13H79l-26 18v-18h-4a13 13 0 0 1-13-13V52a13 13 0 0 1 13-13" fill="#5346dd" stroke="#b6bdff" stroke-width="2"/>
+ <path d="M65 73l13 12 26-27" stroke="white" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

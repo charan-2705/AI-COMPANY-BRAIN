@@ -29,6 +29,22 @@ def ask(client, headers, question, key=None):
                        json={"question": question, "conversation_id": key})
 
 
+def test_invalid_question_is_not_echoed(client, accounts):
+    user, _ = accounts
+    response = ask(client, user, "private question" * 600)
+    assert response.status_code == 422
+    assert "private question" not in response.text
+
+
+def test_private_responses_are_not_cacheable(client, accounts):
+    user, _ = accounts
+    response = ask(client, user, "hello")
+    path = URL + "/" + response.json()["conversation_id"]
+    for result in (response, client.get(URL, headers=user), client.get(path, headers=user),
+                   client.get("/api/documents/", headers=user)):
+        assert result.headers.get("cache-control") == "no-store"
+
+
 def test_private_threads(client, accounts):
     from app.core.database import engine
 
