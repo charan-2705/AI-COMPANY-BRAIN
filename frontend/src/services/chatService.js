@@ -1,7 +1,11 @@
 import api from "./api";
 
-export const sendMessage = async (question) => {
+export const listChats = () => api.get("/api/chat/conversations");
+export const loadChat = (id) => api.get("/api/chat/conversations/" + id);
+
+export const sendMessage = async (question, conversationId) => {
   return await api.post("/api/chat/", {
-    question: question,
+    question,
+    conversation_id: conversationId || null,
   });
 };

@@ -2,13 +2,12 @@ import re
 
 from fastapi import HTTPException
 
-from app.services.catalog import catalog, synchronize
 from app.services.embedding_service import create_embeddings
 from app.services.prompt_service import build_prompt
 from app.services.llm_service import ask_llm
 
 
-def _grounded_reply(result, retrieved):
+def grounded_reply(result, retrieved):
     unavailable = {"answer": "The information is not available in the uploaded documents.",
                    "source": None, "citations": []}
     citations = []
@@ -41,20 +40,17 @@ def _grounded_reply(result, retrieved):
     return {"answer": answer, "source": citations[0]["filename"], "citations": citations}
 
 
-def ask_rag(query: str):
+def ask_rag(query, snapshot, previous):
     if query.lower().strip() in {"hi", "hello", "hey"}:
-        return {"answer": "Hello! How can I help you today?", "source": None}
+        return {"answer": "Hello! How can I help you today?", "source": None}, None
+    if snapshot.store is None:
+        return {"answer": "No documents have been uploaded yet.", "source": None}, None
 
-    with catalog() as db:
-        snapshot = synchronize(db)
-        if snapshot.store is None:
-            return {"answer": "No documents have been uploaded yet.", "source": None}
-        embedding = create_embeddings([{"text": query}])[0]
-        retrieved = snapshot.store.search(embedding, k=3, query=query)
-
-    # Allow mutations during slow inference, but never return a superseded answer.
-    answer = ask_llm(build_prompt(query, retrieved))
-    with catalog() as db:
-        if synchronize(db).version != snapshot.version:
-            raise HTTPException(409, "Documents changed. Please ask again.")
-        return _grounded_reply(answer, retrieved)
+    search = query
+    if previous:
+        last = previous[-1]
+        search += " " + last["question"][:200] + " " + last["answer"][:160]
+    embedding = create_embeddings([{"text": search}])[0]
+    retrieved = snapshot.store.search(embedding, k=3, query=search)
+    answer = ask_llm(build_prompt(query, retrieved, previous))
+    return answer, retrieved
