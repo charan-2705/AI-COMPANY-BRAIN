@@ -439,10 +439,10 @@ The [final local audit](FINAL_AUDIT.md) recorded **94/94 passing backend tests**
 
 ## Contributors
 
+- Manish Reddy
+- Manvith Reddy
 - Charan Tallada
 - D Cheran
-- Manu
-- Manish Reddy
 
 ---
 
