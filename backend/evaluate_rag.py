@@ -1,5 +1,7 @@
 """Run from backend with python evaluate_rag.py. Uses only synthetic data."""
+import argparse
 import json
+import math
 import os
 import platform
 import re
@@ -105,5 +107,49 @@ def save_report(rows):
     print(json.dumps(summary, indent=2))
 
 
+def verify():
+    """Replay scoring from recorded outputs without retrieval or generation."""
+    data = json.loads(DATA.read_text())
+    report = json.loads(DATA.with_name("rag_results.json").read_text())
+    documents = data["documents"]
+    cases = {q: (gold, expected) for q, gold, expected in data["cases"]}
+    pending = {(method, q) for method in METHODS for q in cases}
+    if len(cases) != len(data["cases"]):
+        raise ValueError("Duplicate question")
+    for row in report["rows"]:
+        key = row["method"], row["question"]
+        pending.remove(key)
+        gold, expected = cases[row["question"]]
+        if gold and not matches(documents[gold], expected):
+            raise ValueError("Invalid gold label")
+        hits = row["hits"]
+        if len(set(hits)) != len(hits) or len(hits) > 3 or not set(hits) <= documents.keys():
+            raise ValueError("Invalid recorded hits")
+        rank = hits.index(gold) + 1 if gold in hits else None
+        reply = row["reply"]
+        for cite in reply["citations"]:
+            name = cite["filename"]
+            if (name not in hits or cite["document_id"] != list(documents).index(name)
+                    or cite["page"] != 1 or cite["chunk"] != 1
+                    or cite["excerpt"] not in name + ": " + documents[name]):
+                raise ValueError("Invalid citation")
+        fields = dict(gold=gold, rank=rank, **score(reply, gold, expected))
+        if any(row[k] != v for k, v in fields.items()):
+            raise ValueError("Recorded score mismatch")
+        if not 0 <= row["retrieval_ms"] <= row["total_ms"] < math.inf:
+            raise ValueError("Invalid timing")
+    rows = report["rows"]
+    if pending or report["summary"] != {
+        m: summarize([r for r in rows if r["method"] == m]) for m in METHODS
+    }:
+        raise ValueError("Incomplete or inconsistent report")
+    print(f"Verified {len(rows)} recorded rows and {len(METHODS)} summaries.")
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--verify", action="store_true", help="Check the saved report offline")
+    if parser.parse_args().verify:
+        verify()
+    else:
+        main()
