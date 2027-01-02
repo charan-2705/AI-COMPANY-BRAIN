@@ -147,6 +147,34 @@ AI-COMPANY-BRAIN/
 
 ---
 
+## Recorded RAG benchmark
+
+The [saved run](backend/rag_results.json) used all-MiniLM-L6-v2 and local
+Qwen3 4B with 16 synthetic, single-chunk policies. Each method received
+12 answerable questions and four unsupported questions.
+
+| Method | Recall@1 | Recall@3 | MRR@3 | Answer accuracy | Citation accuracy | Median retrieval | Median total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| FAISS | 12/12 | 12/12 | 1.000 | 15/16 | 12/12 | 12.231 ms | 1,857 ms |
+| BM25 | 7/12 | 11/12 | 0.750 | 14/16 | 11/12 | 0.033 ms | 1,820 ms |
+| Hybrid RRF | 10/12 | 11/12 | 0.875 | 14/16 | 11/12 | 12.404 ms | 1,856 ms |
+| Hybrid with reranking | 10/12 | 11/12 | 0.875 | 14/16 | 11/12 | 11.457 ms | 1,801 ms |
+
+All four methods abstained on all four unsupported questions after grounding.
+This small sample cannot establish a general hallucination rate. Retrieval
+and citations are scored only on answerable questions. Answer accuracy
+includes abstentions and requires the quantity and unit. Each method lost
+one point for answering “23” without “days” despite a correct citation.
+FAISS alone retrieved the rail policy for the train fare question. Reranking
+did not improve aggregate accuracy here.
+
+These are single-run measurements on short English facts. They exclude
+startup, indexing and application routing. They do not measure multi-turn
+quality, long documents or concurrent load. Small latency differences
+may reflect caching or hardware. From `backend/`, run
+`python evaluate_rag.py --verify` to check saved scores without inference.
+See [methodology and limitations](backend/RAG_EVALUATION.md) for full details.
+
 ## Installation
 
 ### Local Docker deployment

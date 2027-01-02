@@ -76,7 +76,9 @@ def test_account_lifecycle(client):
     assert client.post(login, json=profile).status_code == 403
     assert client.post(login, json=dict(profile, password="wrong")).status_code == 401
     change_role(profile["email"], "employee")
-    session = client.post(login, json=profile).json()
+    response = client.post(login, json=profile)
+    assert response.headers["cache-control"] == "no-store"
+    session = response.json()
     assert session["user"]["role"] == "employee" and "password" not in session["user"]
     headers = {"Authorization": "Bearer " + session["access_token"]}
     docs = "/api/documents/"

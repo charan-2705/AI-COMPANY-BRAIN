@@ -40,11 +40,21 @@ app = FastAPI(
     version="1.0.0",
 )
 
+@app.middleware("http")
+async def private_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 @app.exception_handler(RequestValidationError)
 async def validation_error(request, exc):
     if request.url.path.startswith("/api/auth/"):
         # FastAPI's default error body includes rejected input values.
         return JSONResponse(status_code=422, content={"detail": "Invalid account details"})
+    if request.url.path.startswith("/api/chat/"):
+        return JSONResponse(status_code=422, content={"detail": "Invalid chat request"})
     return await request_validation_exception_handler(request, exc)
 
 
