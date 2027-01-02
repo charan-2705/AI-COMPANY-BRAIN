@@ -1,5 +1,9 @@
+import { useState } from "react";
+import MenuIcon from "@mui/icons-material/Menu";
+import CloseIcon from "@mui/icons-material/Close";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+  Drawer, IconButton, useMediaQuery,
   Box,
   List,
   ListItemButton,
@@ -17,6 +21,8 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 import { clearSession } from "../services/api";
 
 function Sidebar() {
+  const [open, setOpen] = useState(false);
+  const mobile = useMediaQuery("(max-width:899px)");
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -32,7 +38,7 @@ function Sidebar() {
     navigate("/login");
   };
 
-  return (
+  const panel = (
     <Box
       sx={{
         width: 260,
@@ -44,20 +50,24 @@ function Sidebar() {
         justifyContent: "space-between",
         p: 2,
         boxSizing: "border-box",
-        position: "sticky",
-        top: 64,
-        height: "calc(100vh - 64px)",
+        position: mobile ? "static" : "sticky",
+        flexShrink: 0,
+        overflowY: "auto",
+        top: 0,
+        height: mobile ? "100dvh" : "calc(100vh - 64px)",
       }}
     >
       <Box>
-        <List component="nav" disablePadding>
+        {mobile && <IconButton aria-label="Close navigation" onClick={() => setOpen(false)}><CloseIcon /></IconButton>}
+        <List component="nav" aria-label="Workspace" disablePadding>
           {menuItems.filter(item => item.path !== "/upload" || localStorage.getItem("role") === "admin").map((item) => {
             const isActive = location.pathname === item.path;
 
             return (
               <ListItemButton
                 key={item.text}
-                onClick={() => navigate(item.path)}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => { setOpen(false); navigate(item.path); }}
                 sx={{
                   borderRadius: "8px",
                   mb: 0.8,
@@ -101,6 +111,7 @@ function Sidebar() {
         >
         
           <LinearProgress
+            aria-hidden="true"
             variant="determinate"
             value={21}
             sx={{
@@ -115,6 +126,8 @@ function Sidebar() {
         </Box>
 
         <ListItemButton
+          component="a"
+          href="https://github.com/charan-2705/AI-COMPANY-BRAIN#readme"
           sx={{
             borderRadius: "8px",
             py: 1,
@@ -158,6 +171,16 @@ function Sidebar() {
         </ListItemButton>
       </Box>
     </Box>
+  );
+  if (!mobile) return panel;
+  return (
+    <>
+      <IconButton aria-label="Open navigation" aria-expanded={open}
+        onClick={() => setOpen(true)} sx={{ position: "absolute", right: 12, top: 12 }}>
+        <MenuIcon />
+      </IconButton>
+      <Drawer open={open} onClose={() => setOpen(false)}>{panel}</Drawer>
+    </>
   );
 }
 

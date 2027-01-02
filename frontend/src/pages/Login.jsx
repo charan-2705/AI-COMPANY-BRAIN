@@ -162,7 +162,7 @@ function Login() {
                 InputProps={{
                   endAdornment: (
                     <InputAdornment position="end">
-                      <IconButton type="button" onClick={() => setShowPassword(!showPassword)} edge="end" sx={{ color: "#94A3B8" }}>
+                      <IconButton aria-label={showPassword ? "Hide password" : "Show password"} type="button" onClick={() => setShowPassword(!showPassword)} edge="end" sx={{ color: "#94A3B8" }}>
                         {showPassword ? <VisibilityOff sx={{ fontSize: 18 }} /> : <Visibility sx={{ fontSize: 18 }} />}
                       </IconButton>
                     </InputAdornment>

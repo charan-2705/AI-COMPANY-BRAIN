@@ -152,7 +152,7 @@ function Register() {
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton type="button" onClick={() => setShowPassword(!showPassword)}>
+                    <IconButton aria-label={showPassword ? "Hide password" : "Show password"} type="button" onClick={() => setShowPassword(!showPassword)}>
                       {showPassword ? <VisibilityOff /> : <Visibility />}
                     </IconButton>
                   </InputAdornment>
@@ -170,7 +170,7 @@ function Register() {
               InputProps={{
                 endAdornment: (
                   <InputAdornment position="end">
-                    <IconButton type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    <IconButton aria-label={showConfirmPassword ? "Hide confirmation" : "Show confirmation"} type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
                       {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
                     </IconButton>
                   </InputAdornment>

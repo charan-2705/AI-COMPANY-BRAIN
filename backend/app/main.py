@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi.exception_handlers import request_validation_exception_handler
 from app.manage_access import migrate_roles
 from fastapi.middleware.cors import CORSMiddleware
@@ -97,6 +98,11 @@ def root():
 # Health Check
 @app.get("/health")
 def health():
+    try:
+        with engine.connect() as connection:
+            connection.exec_driver_sql("SELECT id FROM users LIMIT 1").close()
+    except SQLAlchemyError:
+        return JSONResponse(status_code=503, content={"status": "Unavailable"})
     return {
         "status": "Healthy"
     }

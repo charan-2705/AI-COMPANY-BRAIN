@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  Box,
+  Alert, Button, Box,
   Card,
   Typography,
   Stack,
@@ -20,12 +20,17 @@ function Documents() {
   const [documents, setDocuments] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState(false);
+
   const fetchDocuments = async () => {
+    setLoading(true);
+    setError("");
     try {
       const response = await api.get("/api/documents/");
       setDocuments(response.data);
     } catch {
-      setDocuments([]);
+      setError("Could not load documents.");
     } finally {
       setLoading(false);
     }
@@ -35,11 +40,14 @@ function Documents() {
     if (!window.confirm("Delete this document?")) return;
 
     try {
+      setDeleting(true);
       const { data } = await api.delete(`/api/documents/${id}`);
       if (data.cleanup_pending) alert(data.message);
-      fetchDocuments();
+      await fetchDocuments();
     } catch {
-      alert("Delete failed");
+      setError("Could not delete the document. Refresh to check its status.");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -54,7 +62,7 @@ function Documents() {
       <Box sx={{ display: "flex", width: "100%" }}>
         <Sidebar />
 
-        <Box sx={{ flex: 1, p: { xs: 3, md: 5 }, maxWidth: "1200px", margin: "0 auto" }}>
+        <Box component="main" sx={{ flex: 1, p: { xs: 3, md: 5 }, maxWidth: "1200px", margin: "0 auto" }}>
           <Box mb={4}>
             <Typography variant="h4" fontWeight="800">
               Documents Base
@@ -65,11 +73,13 @@ function Documents() {
             </Typography>
           </Box>
 
-          {loading ? (
-            <Typography sx={{ color: "#64748B" }}>Loading documents...</Typography>
+          {error ? (
+            <Alert severity="error" action={<Button onClick={fetchDocuments}>Refresh</Button>}>{error}</Alert>
+          ) : loading ? (
+            <Typography role="status" sx={{ color: "#64748B" }}>Loading documents...</Typography>
           ) : documents.length === 0 ? (
             <Card sx={{ p: 5, textAlign: "center", borderRadius: "14px" }}>
-              <Typography sx={{ color: "#94A3B8", fontWeight: 600 }}>
+              <Typography sx={{ color: "#64748B", fontWeight: 600 }}>
                 No documents uploaded yet.
               </Typography>
             </Card>
@@ -87,7 +97,7 @@ function Documents() {
                 >
                   <Box
                     sx={{
-                      p: 2.5,
+                      p: 2.5, flexWrap: "wrap",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
@@ -112,7 +122,7 @@ function Documents() {
                           {doc.filename}
                         </Typography>
 
-                        <Typography sx={{ color: "#94A3B8", fontSize: "12px", mt: 0.4 }}>
+                        <Typography sx={{ color: "#64748B", fontSize: "12px", mt: 0.4 }}>
                           Document #{doc.id}
                         </Typography>
                       </Box>
@@ -135,10 +145,11 @@ function Documents() {
 
                       {localStorage.getItem("role") === "admin" && <Tooltip title="Delete Document" arrow>
                         <IconButton
+                          disabled={deleting}
                           aria-label={`Delete ${doc.filename}`}
                           onClick={() => handleDelete(doc.id)}
                           sx={{
-                            color: "#94A3B8",
+                            color: "#64748B",
                             border: "1px solid rgba(0,0,0,0.06)",
                             borderRadius: "10px",
                             "&:hover": {
