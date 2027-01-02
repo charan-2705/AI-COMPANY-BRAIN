@@ -1,0 +1,38 @@
+{
+  "documents": {
+    "HR-12": "Permanent employees receive 23 days of annual leave.",
+    "HR-21": "Temporary employees receive 11 days of annual leave.",
+    "HR-17": "Parental leave for permanent employees lasts 16 weeks.",
+    "PAY-3": "Payroll corrections must be submitted within 6 days.",
+    "TR-13": "Rail ticket reimbursement is capped at 145 euros per journey.",
+    "TR-31": "The hotel lodging limit is 185 euros per night.",
+    "TR-33": "The meal allowance for travel is 42 euros per day.",
+    "FIN-1": "Travel expense claims require receipts within 28 days.",
+    "OPS-7": "The North warehouse holds parcels for 72 hours.",
+    "OPS-8": "The South warehouse holds parcels for 36 hours.",
+    "IT-4": "The maximum idle session duration is 15 minutes.",
+    "IT-9": "Deleted mail is retained for 45 days.",
+    "IT-8": "Backup copies of shared drives expire after 90 days.",
+    "SEC-2": "Temporary visitor badges expire after 8 hours.",
+    "SEC-3": "Report a lost employee badge within 2 hours.",
+    "LND-6": "The yearly professional development budget is 750 euros per employee."
+  },
+  "cases": [
+    ["How many days of annual leave do permanent employees get?", "HR-12", "23 days"],
+    ["How much vacation do temporary workers get?", "HR-21", "11 days"],
+    ["How long can new parents take off under HR-17?", "HR-17", "16 weeks"],
+    ["PAY-3 correction deadline?", "PAY-3", "6 days"],
+    ["What is the train fare cap?", "TR-13", "145 euros"],
+    ["What is the nightly accommodation ceiling?", "TR-31", "185 euros"],
+    ["How much can I spend on meals during travel?", "TR-33", "42 euros"],
+    ["How long are packages kept at the South warehouse?", "OPS-8", "36 hours"],
+    ["IT-4 idle timeout?", "IT-4", "15 minutes"],
+    ["When is erased email purged?", "IT-9", "45 days"],
+    ["How long is a temporary visitor badge valid?", "SEC-2", "8 hours"],
+    ["How much funding is available for professional development each year?", "LND-6", "750 euros"],
+    ["What is the annual leave allowance for interns?", null, null],
+    ["What is the nightly lodging limit for pets?", null, null],
+    ["How long does the West warehouse hold parcels?", null, null],
+    ["How many days are deleted chat messages retained?", null, null]
+  ]
+}

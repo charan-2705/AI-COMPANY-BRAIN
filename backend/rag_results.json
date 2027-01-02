@@ -1,0 +1,1686 @@
+{
+  "python": "3.12.10",
+  "embedding": "all-MiniLM-L6-v2",
+  "model": "qwen3:4b",
+  "summary": {
+    "faiss": {
+      "recall@1": 1,
+      "recall@3": 1,
+      "mrr@3": 1.0,
+      "answer_accuracy": 0.9375,
+      "citation_accuracy": 1,
+      "hallucinations": 0,
+      "median_retrieval_ms": 12.231,
+      "median_total_ms": 1857.298
+    },
+    "bm25": {
+      "recall@1": 0.5833333333333334,
+      "recall@3": 0.9166666666666666,
+      "mrr@3": 0.75,
+      "answer_accuracy": 0.875,
+      "citation_accuracy": 0.9166666666666666,
+      "hallucinations": 0,
+      "median_retrieval_ms": 0.033,
+      "median_total_ms": 1820.49
+    },
+    "hybrid": {
+      "recall@1": 0.8333333333333334,
+      "recall@3": 0.9166666666666666,
+      "mrr@3": 0.875,
+      "answer_accuracy": 0.875,
+      "citation_accuracy": 0.9166666666666666,
+      "hallucinations": 0,
+      "median_retrieval_ms": 12.404,
+      "median_total_ms": 1855.8310000000001
+    },
+    "reranked": {
+      "recall@1": 0.8333333333333334,
+      "recall@3": 0.9166666666666666,
+      "mrr@3": 0.875,
+      "answer_accuracy": 0.875,
+      "citation_accuracy": 0.9166666666666666,
+      "hallucinations": 0,
+      "median_retrieval_ms": 11.4565,
+      "median_total_ms": 1801.0565000000001
+    }
+  },
+  "rows": [
+    {
+      "method": "faiss",
+      "question": "How many days of annual leave do permanent employees get?",
+      "gold": "HR-12",
+      "hits": [
+        "HR-12",
+        "HR-21",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 17.179,
+      "total_ms": 1898.081,
+      "reply": {
+        "answer": "23",
+        "source": "HR-12",
+        "citations": [
+          {
+            "document_id": 0,
+            "filename": "HR-12",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-12: Permanent employees receive 23 days of annual leave."
+          }
+        ]
+      },
+      "correct": false,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How many days of annual leave do permanent employees get?",
+      "gold": "HR-12",
+      "hits": [
+        "HR-12",
+        "HR-21",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.041,
+      "total_ms": 1776.919,
+      "reply": {
+        "answer": "23",
+        "source": "HR-12",
+        "citations": [
+          {
+            "document_id": 0,
+            "filename": "HR-12",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-12: Permanent employees receive 23 days of annual leave."
+          }
+        ]
+      },
+      "correct": false,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How many days of annual leave do permanent employees get?",
+      "gold": "HR-12",
+      "hits": [
+        "HR-12",
+        "HR-21",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.254,
+      "total_ms": 1774.352,
+      "reply": {
+        "answer": "23",
+        "source": "HR-12",
+        "citations": [
+          {
+            "document_id": 0,
+            "filename": "HR-12",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-12: Permanent employees receive 23 days of annual leave."
+          }
+        ]
+      },
+      "correct": false,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How many days of annual leave do permanent employees get?",
+      "gold": "HR-12",
+      "hits": [
+        "HR-12",
+        "HR-21",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 10.274,
+      "total_ms": 1768.206,
+      "reply": {
+        "answer": "23",
+        "source": "HR-12",
+        "citations": [
+          {
+            "document_id": 0,
+            "filename": "HR-12",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-12: Permanent employees receive 23 days of annual leave."
+          }
+        ]
+      },
+      "correct": false,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How much vacation do temporary workers get?",
+      "gold": "HR-21",
+      "hits": [
+        "SEC-2",
+        "HR-21"
+      ],
+      "rank": 2,
+      "retrieval_ms": 0.021,
+      "total_ms": 1705.891,
+      "reply": {
+        "answer": "11 days",
+        "source": "HR-21",
+        "citations": [
+          {
+            "document_id": 1,
+            "filename": "HR-21",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "Temporary employees receive 11 days of annual leave."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How much vacation do temporary workers get?",
+      "gold": "HR-21",
+      "hits": [
+        "HR-21",
+        "SEC-2",
+        "HR-12"
+      ],
+      "rank": 1,
+      "retrieval_ms": 14.754,
+      "total_ms": 1852.561,
+      "reply": {
+        "answer": "11 days",
+        "source": "HR-21",
+        "citations": [
+          {
+            "document_id": 1,
+            "filename": "HR-21",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-21: Temporary employees receive 11 days of annual leave."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How much vacation do temporary workers get?",
+      "gold": "HR-21",
+      "hits": [
+        "HR-21",
+        "SEC-2",
+        "HR-12"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.506,
+      "total_ms": 1785.145,
+      "reply": {
+        "answer": "11 days",
+        "source": "HR-21",
+        "citations": [
+          {
+            "document_id": 1,
+            "filename": "HR-21",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-21: Temporary employees receive 11 days of annual leave."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How much vacation do temporary workers get?",
+      "gold": "HR-21",
+      "hits": [
+        "HR-21",
+        "HR-12",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.465,
+      "total_ms": 1844.924,
+      "reply": {
+        "answer": "11 days",
+        "source": "HR-21",
+        "citations": [
+          {
+            "document_id": 1,
+            "filename": "HR-21",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-21: Temporary employees receive 11 days of annual leave."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How long can new parents take off under HR-17?",
+      "gold": "HR-17",
+      "hits": [
+        "HR-17",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": 1,
+      "retrieval_ms": 9.597,
+      "total_ms": 1942.093,
+      "reply": {
+        "answer": "16 weeks",
+        "source": "HR-17",
+        "citations": [
+          {
+            "document_id": 2,
+            "filename": "HR-17",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-17: Parental leave for permanent employees lasts 16 weeks."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How long can new parents take off under HR-17?",
+      "gold": "HR-17",
+      "hits": [
+        "HR-17",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.024,
+      "total_ms": 1842.744,
+      "reply": {
+        "answer": "16 weeks",
+        "source": "HR-17",
+        "citations": [
+          {
+            "document_id": 2,
+            "filename": "HR-17",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-17: Parental leave for permanent employees lasts 16 weeks."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How long can new parents take off under HR-17?",
+      "gold": "HR-17",
+      "hits": [
+        "HR-17",
+        "HR-21",
+        "HR-12"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.375,
+      "total_ms": 1869.672,
+      "reply": {
+        "answer": "16 weeks",
+        "source": "HR-17",
+        "citations": [
+          {
+            "document_id": 2,
+            "filename": "HR-17",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-17: Parental leave for permanent employees lasts 16 weeks."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How long can new parents take off under HR-17?",
+      "gold": "HR-17",
+      "hits": [
+        "HR-17",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.021,
+      "total_ms": 1874.528,
+      "reply": {
+        "answer": "16 weeks",
+        "source": "HR-17",
+        "citations": [
+          {
+            "document_id": 2,
+            "filename": "HR-17",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "HR-17: Parental leave for permanent employees lasts 16 weeks."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "PAY-3 correction deadline?",
+      "gold": "PAY-3",
+      "hits": [
+        "PAY-3",
+        "SEC-3",
+        "IT-9"
+      ],
+      "rank": 1,
+      "retrieval_ms": 16.081,
+      "total_ms": 1816.968,
+      "reply": {
+        "answer": "6 days",
+        "source": "PAY-3",
+        "citations": [
+          {
+            "document_id": 3,
+            "filename": "PAY-3",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "PAY-3: Payroll corrections must be submitted within 6 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "PAY-3 correction deadline?",
+      "gold": "PAY-3",
+      "hits": [
+        "PAY-3",
+        "IT-9",
+        "FIN-1"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.048,
+      "total_ms": 1769.667,
+      "reply": {
+        "answer": "6 days",
+        "source": "PAY-3",
+        "citations": [
+          {
+            "document_id": 3,
+            "filename": "PAY-3",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "PAY-3: Payroll corrections must be submitted within 6 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "PAY-3 correction deadline?",
+      "gold": "PAY-3",
+      "hits": [
+        "PAY-3",
+        "SEC-3"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.022,
+      "total_ms": 1754.059,
+      "reply": {
+        "answer": "6 days",
+        "source": "PAY-3",
+        "citations": [
+          {
+            "document_id": 3,
+            "filename": "PAY-3",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "PAY-3: Payroll corrections must be submitted within 6 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "PAY-3 correction deadline?",
+      "gold": "PAY-3",
+      "hits": [
+        "PAY-3",
+        "SEC-3",
+        "IT-9"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.454,
+      "total_ms": 1795.269,
+      "reply": {
+        "answer": "6 days",
+        "source": "PAY-3",
+        "citations": [
+          {
+            "document_id": 3,
+            "filename": "PAY-3",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "PAY-3: Payroll corrections must be submitted within 6 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "What is the train fare cap?",
+      "gold": "TR-13",
+      "hits": [
+        "TR-13",
+        "TR-33",
+        "TR-31"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.787,
+      "total_ms": 1968.628,
+      "reply": {
+        "answer": "145 euros",
+        "source": "TR-13",
+        "citations": [
+          {
+            "document_id": 4,
+            "filename": "TR-13",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-13: Rail ticket reimbursement is capped at 145 euros per journey."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "What is the train fare cap?",
+      "gold": "TR-13",
+      "hits": [
+        "IT-4",
+        "TR-31",
+        "TR-33"
+      ],
+      "rank": null,
+      "retrieval_ms": 0.023,
+      "total_ms": 780.943,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": false,
+      "citation_ok": false
+    },
+    {
+      "method": "hybrid",
+      "question": "What is the train fare cap?",
+      "gold": "TR-13",
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 8.746,
+      "total_ms": 797.702,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": false,
+      "citation_ok": false
+    },
+    {
+      "method": "reranked",
+      "question": "What is the train fare cap?",
+      "gold": "TR-13",
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 8.48,
+      "total_ms": 702.358,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": false,
+      "citation_ok": false
+    },
+    {
+      "method": "bm25",
+      "question": "What is the nightly accommodation ceiling?",
+      "gold": "TR-31",
+      "hits": [
+        "IT-4",
+        "TR-31",
+        "TR-33"
+      ],
+      "rank": 2,
+      "retrieval_ms": 0.04,
+      "total_ms": 2009.696,
+      "reply": {
+        "answer": "185 euros",
+        "source": "TR-31",
+        "citations": [
+          {
+            "document_id": 5,
+            "filename": "TR-31",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-31: The hotel lodging limit is 185 euros per night."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "What is the nightly accommodation ceiling?",
+      "gold": "TR-31",
+      "hits": [
+        "TR-31",
+        "IT-4",
+        "TR-33"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.999,
+      "total_ms": 1936.867,
+      "reply": {
+        "answer": "185 euros",
+        "source": "TR-31",
+        "citations": [
+          {
+            "document_id": 5,
+            "filename": "TR-31",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-31: The hotel lodging limit is 185 euros per night."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "What is the nightly accommodation ceiling?",
+      "gold": "TR-31",
+      "hits": [
+        "TR-31",
+        "IT-4",
+        "TR-33"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.552,
+      "total_ms": 1860.922,
+      "reply": {
+        "answer": "185 euros",
+        "source": "TR-31",
+        "citations": [
+          {
+            "document_id": 5,
+            "filename": "TR-31",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-31: The hotel lodging limit is 185 euros per night."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "What is the nightly accommodation ceiling?",
+      "gold": "TR-31",
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "HR-21"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.698,
+      "total_ms": 1916.562,
+      "reply": {
+        "answer": "185 euros",
+        "source": "TR-31",
+        "citations": [
+          {
+            "document_id": 5,
+            "filename": "TR-31",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-31: The hotel lodging limit is 185 euros per night."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How much can I spend on meals during travel?",
+      "gold": "TR-33",
+      "hits": [
+        "TR-33",
+        "FIN-1",
+        "TR-31"
+      ],
+      "rank": 1,
+      "retrieval_ms": 8.122,
+      "total_ms": 1969.107,
+      "reply": {
+        "answer": "42 euros per day",
+        "source": "TR-33",
+        "citations": [
+          {
+            "document_id": 6,
+            "filename": "TR-33",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-33: The meal allowance for travel is 42 euros per day."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How much can I spend on meals during travel?",
+      "gold": "TR-33",
+      "hits": [
+        "TR-33",
+        "FIN-1",
+        "TR-31"
+      ],
+      "rank": 1,
+      "retrieval_ms": 7.884,
+      "total_ms": 1909.606,
+      "reply": {
+        "answer": "42 euros per day",
+        "source": "TR-33",
+        "citations": [
+          {
+            "document_id": 6,
+            "filename": "TR-33",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-33: The meal allowance for travel is 42 euros per day."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How much can I spend on meals during travel?",
+      "gold": "TR-33",
+      "hits": [
+        "TR-33",
+        "TR-31",
+        "TR-13"
+      ],
+      "rank": 1,
+      "retrieval_ms": 15.171,
+      "total_ms": 2055.152,
+      "reply": {
+        "answer": "42 euros per day",
+        "source": "TR-33",
+        "citations": [
+          {
+            "document_id": 6,
+            "filename": "TR-33",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-33: The meal allowance for travel is 42 euros per day."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How much can I spend on meals during travel?",
+      "gold": "TR-33",
+      "hits": [
+        "FIN-1",
+        "TR-33"
+      ],
+      "rank": 2,
+      "retrieval_ms": 0.037,
+      "total_ms": 2029.897,
+      "reply": {
+        "answer": "42 euros per day",
+        "source": "TR-33",
+        "citations": [
+          {
+            "document_id": 6,
+            "filename": "TR-33",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "TR-33: The meal allowance for travel is 42 euros per day."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How long are packages kept at the South warehouse?",
+      "gold": "OPS-8",
+      "hits": [
+        "OPS-8",
+        "OPS-7",
+        "IT-4"
+      ],
+      "rank": 1,
+      "retrieval_ms": 14.776,
+      "total_ms": 1891.537,
+      "reply": {
+        "answer": "36 hours",
+        "source": "OPS-8",
+        "citations": [
+          {
+            "document_id": 9,
+            "filename": "OPS-8",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "OPS-8: The South warehouse holds parcels for 36 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How long are packages kept at the South warehouse?",
+      "gold": "OPS-8",
+      "hits": [
+        "OPS-8",
+        "OPS-7",
+        "IT-9"
+      ],
+      "rank": 1,
+      "retrieval_ms": 12.136,
+      "total_ms": 1910.024,
+      "reply": {
+        "answer": "36 hours",
+        "source": "OPS-8",
+        "citations": [
+          {
+            "document_id": 9,
+            "filename": "OPS-8",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "OPS-8: The South warehouse holds parcels for 36 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How long are packages kept at the South warehouse?",
+      "gold": "OPS-8",
+      "hits": [
+        "OPS-8",
+        "OPS-7",
+        "TR-13"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.078,
+      "total_ms": 1879.728,
+      "reply": {
+        "answer": "36 hours",
+        "source": "OPS-8",
+        "citations": [
+          {
+            "document_id": 9,
+            "filename": "OPS-8",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "OPS-8: The South warehouse holds parcels for 36 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How long are packages kept at the South warehouse?",
+      "gold": "OPS-8",
+      "hits": [
+        "OPS-8",
+        "OPS-7",
+        "IT-4"
+      ],
+      "rank": 1,
+      "retrieval_ms": 15.234,
+      "total_ms": 1961.901,
+      "reply": {
+        "answer": "36 hours",
+        "source": "OPS-8",
+        "citations": [
+          {
+            "document_id": 9,
+            "filename": "OPS-8",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "OPS-8: The South warehouse holds parcels for 36 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "IT-4 idle timeout?",
+      "gold": "IT-4",
+      "hits": [
+        "IT-4",
+        "OPS-8",
+        "OPS-7"
+      ],
+      "rank": 1,
+      "retrieval_ms": 15.601,
+      "total_ms": 1930.053,
+      "reply": {
+        "answer": "15 minutes",
+        "source": "IT-4",
+        "citations": [
+          {
+            "document_id": 10,
+            "filename": "IT-4",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-4: The maximum idle session duration is 15 minutes."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "IT-4 idle timeout?",
+      "gold": "IT-4",
+      "hits": [
+        "IT-4",
+        "IT-9",
+        "IT-8"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.024,
+      "total_ms": 1900.032,
+      "reply": {
+        "answer": "15 minutes",
+        "source": "IT-4",
+        "citations": [
+          {
+            "document_id": 10,
+            "filename": "IT-4",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-4: The maximum idle session duration is 15 minutes."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "IT-4 idle timeout?",
+      "gold": "IT-4",
+      "hits": [
+        "IT-4",
+        "IT-9",
+        "OPS-8"
+      ],
+      "rank": 1,
+      "retrieval_ms": 11.607,
+      "total_ms": 1859.101,
+      "reply": {
+        "answer": "15 minutes",
+        "source": "IT-4",
+        "citations": [
+          {
+            "document_id": 10,
+            "filename": "IT-4",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-4: The maximum idle session duration is 15 minutes."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "IT-4 idle timeout?",
+      "gold": "IT-4",
+      "hits": [
+        "IT-4",
+        "IT-9",
+        "IT-8"
+      ],
+      "rank": 1,
+      "retrieval_ms": 11.344,
+      "total_ms": 1902.198,
+      "reply": {
+        "answer": "15 minutes",
+        "source": "IT-4",
+        "citations": [
+          {
+            "document_id": 10,
+            "filename": "IT-4",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-4: The maximum idle session duration is 15 minutes."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "When is erased email purged?",
+      "gold": "IT-9",
+      "hits": [
+        "IT-9",
+        "IT-4",
+        "TR-31"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.057,
+      "total_ms": 1874.634,
+      "reply": {
+        "answer": "45 days",
+        "source": "IT-9",
+        "citations": [
+          {
+            "document_id": 11,
+            "filename": "IT-9",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-9: Deleted mail is retained for 45 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "When is erased email purged?",
+      "gold": "IT-9",
+      "hits": [
+        "IT-9",
+        "IT-4",
+        "IT-8"
+      ],
+      "rank": 1,
+      "retrieval_ms": 16.785,
+      "total_ms": 1877.062,
+      "reply": {
+        "answer": "45 days",
+        "source": "IT-9",
+        "citations": [
+          {
+            "document_id": 11,
+            "filename": "IT-9",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-9: Deleted mail is retained for 45 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "When is erased email purged?",
+      "gold": "IT-9",
+      "hits": [
+        "IT-9",
+        "IT-4",
+        "TR-31"
+      ],
+      "rank": 1,
+      "retrieval_ms": 15.923,
+      "total_ms": 1878.895,
+      "reply": {
+        "answer": "45 days",
+        "source": "IT-9",
+        "citations": [
+          {
+            "document_id": 11,
+            "filename": "IT-9",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-9: Deleted mail is retained for 45 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "When is erased email purged?",
+      "gold": "IT-9",
+      "hits": [
+        "IT-9",
+        "IT-8",
+        "FIN-1"
+      ],
+      "rank": 1,
+      "retrieval_ms": 9.552,
+      "total_ms": 1839.369,
+      "reply": {
+        "answer": "45 days",
+        "source": "IT-9",
+        "citations": [
+          {
+            "document_id": 11,
+            "filename": "IT-9",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "IT-9: Deleted mail is retained for 45 days."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How long is a temporary visitor badge valid?",
+      "gold": "SEC-2",
+      "hits": [
+        "SEC-3",
+        "SEC-2",
+        "HR-21"
+      ],
+      "rank": 2,
+      "retrieval_ms": 14.662,
+      "total_ms": 1861.574,
+      "reply": {
+        "answer": "8 hours",
+        "source": "SEC-2",
+        "citations": [
+          {
+            "document_id": 13,
+            "filename": "SEC-2",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "SEC-2: Temporary visitor badges expire after 8 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How long is a temporary visitor badge valid?",
+      "gold": "SEC-2",
+      "hits": [
+        "SEC-3",
+        "SEC-2",
+        "HR-21"
+      ],
+      "rank": 2,
+      "retrieval_ms": 10.189,
+      "total_ms": 1751.54,
+      "reply": {
+        "answer": "8 hours",
+        "source": "SEC-2",
+        "citations": [
+          {
+            "document_id": 13,
+            "filename": "SEC-2",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "SEC-2: Temporary visitor badges expire after 8 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How long is a temporary visitor badge valid?",
+      "gold": "SEC-2",
+      "hits": [
+        "SEC-2",
+        "SEC-3",
+        "HR-21"
+      ],
+      "rank": 1,
+      "retrieval_ms": 17.325,
+      "total_ms": 1804.635,
+      "reply": {
+        "answer": "8 hours",
+        "source": "SEC-2",
+        "citations": [
+          {
+            "document_id": 13,
+            "filename": "SEC-2",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "SEC-2: Temporary visitor badges expire after 8 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How long is a temporary visitor badge valid?",
+      "gold": "SEC-2",
+      "hits": [
+        "SEC-3",
+        "SEC-2",
+        "HR-21"
+      ],
+      "rank": 2,
+      "retrieval_ms": 0.027,
+      "total_ms": 1864.061,
+      "reply": {
+        "answer": "8 hours",
+        "source": "SEC-2",
+        "citations": [
+          {
+            "document_id": 13,
+            "filename": "SEC-2",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "SEC-2: Temporary visitor badges expire after 8 hours."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "reranked",
+      "question": "How much funding is available for professional development each year?",
+      "gold": "LND-6",
+      "hits": [
+        "LND-6",
+        "TR-33",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 11.569,
+      "total_ms": 2033.85,
+      "reply": {
+        "answer": "750 euros",
+        "source": "LND-6",
+        "citations": [
+          {
+            "document_id": 15,
+            "filename": "LND-6",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "LND-6: The yearly professional development budget is 750 euros per employee."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "How much funding is available for professional development each year?",
+      "gold": "LND-6",
+      "hits": [
+        "LND-6",
+        "TR-13",
+        "HR-17"
+      ],
+      "rank": 1,
+      "retrieval_ms": 13.013,
+      "total_ms": 2080.864,
+      "reply": {
+        "answer": "750 euros",
+        "source": "LND-6",
+        "citations": [
+          {
+            "document_id": 15,
+            "filename": "LND-6",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "LND-6: The yearly professional development budget is 750 euros per employee."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "bm25",
+      "question": "How much funding is available for professional development each year?",
+      "gold": "LND-6",
+      "hits": [
+        "LND-6",
+        "IT-9",
+        "TR-33"
+      ],
+      "rank": 1,
+      "retrieval_ms": 0.076,
+      "total_ms": 2014.491,
+      "reply": {
+        "answer": "750 euros",
+        "source": "LND-6",
+        "citations": [
+          {
+            "document_id": 15,
+            "filename": "LND-6",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "LND-6: The yearly professional development budget is 750 euros per employee."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "hybrid",
+      "question": "How much funding is available for professional development each year?",
+      "gold": "LND-6",
+      "hits": [
+        "LND-6",
+        "HR-17",
+        "TR-33"
+      ],
+      "rank": 1,
+      "retrieval_ms": 16.4,
+      "total_ms": 2026.64,
+      "reply": {
+        "answer": "750 euros",
+        "source": "LND-6",
+        "citations": [
+          {
+            "document_id": 15,
+            "filename": "LND-6",
+            "chunk": 1,
+            "page": 1,
+            "excerpt": "LND-6: The yearly professional development budget is 750 euros per employee."
+          }
+        ]
+      },
+      "correct": true,
+      "citation_ok": true
+    },
+    {
+      "method": "faiss",
+      "question": "What is the annual leave allowance for interns?",
+      "gold": null,
+      "hits": [
+        "HR-17",
+        "HR-21",
+        "HR-12"
+      ],
+      "rank": null,
+      "retrieval_ms": 13.606,
+      "total_ms": 903.651,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "bm25",
+      "question": "What is the annual leave allowance for interns?",
+      "gold": null,
+      "hits": [
+        "TR-33",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": null,
+      "retrieval_ms": 0.044,
+      "total_ms": 850.483,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "hybrid",
+      "question": "What is the annual leave allowance for interns?",
+      "gold": null,
+      "hits": [
+        "HR-17",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": null,
+      "retrieval_ms": 13.455,
+      "total_ms": 885.195,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "reranked",
+      "question": "What is the annual leave allowance for interns?",
+      "gold": null,
+      "hits": [
+        "TR-33",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": null,
+      "retrieval_ms": 13.973,
+      "total_ms": 870.504,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "bm25",
+      "question": "What is the nightly lodging limit for pets?",
+      "gold": null,
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "IT-9"
+      ],
+      "rank": null,
+      "retrieval_ms": 0.039,
+      "total_ms": 838.482,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "hybrid",
+      "question": "What is the nightly lodging limit for pets?",
+      "gold": null,
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "HR-17"
+      ],
+      "rank": null,
+      "retrieval_ms": 12.784,
+      "total_ms": 864.681,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "reranked",
+      "question": "What is the nightly lodging limit for pets?",
+      "gold": null,
+      "hits": [
+        "TR-31",
+        "TR-33",
+        "OPS-7"
+      ],
+      "rank": null,
+      "retrieval_ms": 12.244,
+      "total_ms": 821.196,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "faiss",
+      "question": "What is the nightly lodging limit for pets?",
+      "gold": null,
+      "hits": [
+        "TR-31",
+        "HR-17",
+        "HR-21"
+      ],
+      "rank": null,
+      "retrieval_ms": 12.326,
+      "total_ms": 895.099,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "hybrid",
+      "question": "How long does the West warehouse hold parcels?",
+      "gold": null,
+      "hits": [
+        "OPS-7",
+        "OPS-8",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 16.162,
+      "total_ms": 893.586,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "reranked",
+      "question": "How long does the West warehouse hold parcels?",
+      "gold": null,
+      "hits": [
+        "OPS-7",
+        "OPS-8",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 14.733,
+      "total_ms": 827.151,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "faiss",
+      "question": "How long does the West warehouse hold parcels?",
+      "gold": null,
+      "hits": [
+        "OPS-8",
+        "OPS-7",
+        "IT-9"
+      ],
+      "rank": null,
+      "retrieval_ms": 14.009,
+      "total_ms": 852.264,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "bm25",
+      "question": "How long does the West warehouse hold parcels?",
+      "gold": null,
+      "hits": [
+        "OPS-7",
+        "OPS-8",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 0.029,
+      "total_ms": 787.045,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "reranked",
+      "question": "How many days are deleted chat messages retained?",
+      "gold": null,
+      "hits": [
+        "IT-9",
+        "HR-12",
+        "IT-8"
+      ],
+      "rank": null,
+      "retrieval_ms": 16.304,
+      "total_ms": 874.18,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "faiss",
+      "question": "How many days are deleted chat messages retained?",
+      "gold": null,
+      "hits": [
+        "IT-9",
+        "IT-8",
+        "IT-4"
+      ],
+      "rank": null,
+      "retrieval_ms": 12.071,
+      "total_ms": 843.502,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "bm25",
+      "question": "How many days are deleted chat messages retained?",
+      "gold": null,
+      "hits": [
+        "IT-9",
+        "HR-12",
+        "HR-21"
+      ],
+      "rank": null,
+      "retrieval_ms": 0.029,
+      "total_ms": 857.048,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    },
+    {
+      "method": "hybrid",
+      "question": "How many days are deleted chat messages retained?",
+      "gold": null,
+      "hits": [
+        "IT-9",
+        "HR-12",
+        "IT-8"
+      ],
+      "rank": null,
+      "retrieval_ms": 12.024,
+      "total_ms": 842.334,
+      "reply": {
+        "answer": "The information is not available in the uploaded documents.",
+        "source": null,
+        "citations": []
+      },
+      "correct": true,
+      "hallucination": false
+    }
+  ]
+}
