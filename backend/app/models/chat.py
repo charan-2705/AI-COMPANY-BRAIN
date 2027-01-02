@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Column, Integer, String
+from sqlalchemy import JSON, Column, DateTime, Float, ForeignKey, Integer, String, func
 
 from app.core.database import Base
 
@@ -23,3 +23,11 @@ class Turn(Base):
     answer = Column(String, nullable=False)
     citations = Column(JSON, nullable=False)
     dependencies = Column(JSON, nullable=False)
+
+
+class TurnTiming(Base):
+    __tablename__ = "chat_timings"
+
+    turn_id = Column(Integer, ForeignKey("chat_turns.id"), primary_key=True)
+    completed = Column(DateTime, nullable=False, server_default=func.current_timestamp())
+    elapsed_ms = Column(Float, nullable=False)

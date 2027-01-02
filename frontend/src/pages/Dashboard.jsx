@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
+import api from "../services/api";
 import {
-  Box,
+  Alert, Button, MenuItem, TextField, Box,
   Card,
   CardContent,
   Grid,
@@ -14,7 +16,7 @@ import {
 
 import DescriptionIcon from "@mui/icons-material/Description";
 import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
-import StorageIcon from "@mui/icons-material/Storage";
+import TimerIcon from "@mui/icons-material/Timer";
 import GroupIcon from "@mui/icons-material/Group";
 
 import Navbar from "../components/Navbar";
@@ -22,39 +24,62 @@ import Sidebar from "../components/Sidebar";
 
 function Dashboard() {
   const username = localStorage.getItem("username") || "User";
+  const [stats, setStats] = useState(null);
+  const [accounts, setAccounts] = useState([]);
+  const [busy, setBusy] = useState(true);
+  const [error, setError] = useState("");
+
+  async function refresh(signal) {
+    setBusy(true);
+    setError("");
+    setAccounts([]);
+    try {
+      const { data } = await api.get("/api/dashboard/", { signal });
+      setStats(data);
+      if (data.admin) {
+        const users = await api.get("/api/dashboard/users", { signal });
+        setAccounts(users.data);
+      }
+    } catch {
+      if (!signal?.aborted) {
+        setStats(null);
+        setError("Could not load dashboard. Check your access and try again.");
+      }
+    } finally {
+      if (!signal?.aborted) setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+    refresh(controller.signal);
+    return () => controller.abort();
+  }, []);
+
+  async function changeRole(account, role) {
+    if (!window.confirm(`Change access for ${account.email} from ${account.role} to ${role}?`)) return;
+    setBusy(true);
+    try {
+      await api.patch(`/api/dashboard/users/${account.id}`, { role });
+    } catch {
+      setError("Access update failed. Refresh to check current permissions.");
+      setAccounts([]);
+      setBusy(false);
+      return;
+    }
+    await refresh();
+  }
+
+  const scope = stats?.admin ? "Workspace" : "Personal";
   const cards = [
-    {
-      title: "Documents Base",
-      value: "0",
-      color: "#0284C7",
-      icon: <DescriptionIcon sx={{ fontSize: 18, color: "#475569" }} />,
-      trend: "No documents uploaded",
-    },
-    {
-      title: "AI Chats Active",
-      value: "0",
-      color: "#4F46E5",
-      icon: <ChatBubbleIcon sx={{ fontSize: 18, color: "#475569" }} />,
-      trend: "No active chats",
-    },
-    {
-      title: "Storage Used",
-      value: "0 MB",
-      color: "#10B981",
-      icon: <StorageIcon sx={{ fontSize: 18, color: "#475569" }} />,
-      trend: "No storage used",
-    },
-    {
-      title: "Authorized Users",
-      value: "1",
-      color: "#F59E0B",
-      icon: <GroupIcon sx={{ fontSize: 18, color: "#475569" }} />,
-      trend: "Current user",
-    },
+    { title: "Documents", value: stats?.documents, icon: <DescriptionIcon />, trend: "Registered documents" },
+    { title: "Approved users", value: stats?.users, icon: <GroupIcon />, trend: "Admins and employees" },
+    { title: "Completed queries", value: stats?.queries, icon: <ChatBubbleIcon />, trend: scope + " history" },
+    { title: "Average response", icon: <TimerIcon />,
+      value: stats?.average_ms == null ? null : stats.average_ms + " ms",
+      trend: stats ? `${scope} · ${stats.measured} timed responses` : "" },
   ];
-
-  const activities = [];
-
+  const activities = stats?.recent ?? [];
   return (
     <Box sx={{ minHeight: "100vh", background: "#F8FAFC", color: "#0F172A", display: "flex", flexDirection: "column" }}>
       <Navbar />
@@ -70,11 +95,14 @@ function Dashboard() {
               Welcome, {username} 👋
             </Typography>
             <Typography sx={{ color: "#64748B", mt: 0.5, fontSize: "13.5px", fontWeight: 500 }}>
-              Monitor and manage your enterprise AI document interaction streams.
+              Review document totals and recent query performance.
             </Typography>
           </Box>
 
-          {/* Grid Metric Cards Container */}
+          <Button disabled={busy} onClick={() => refresh()} sx={{ mb: 2 }}>
+            {busy ? "Loading…" : "Refresh dashboard"}
+          </Button>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Grid container spacing={3} mb={4.5}>
             {cards.map((card, index) => (
               <Grid size={{ xs: 12, sm: 6, md: 3 }} key={index}>
@@ -115,7 +143,7 @@ function Dashboard() {
                     </Stack>
 
                     <Typography variant="h4" sx={{ fontWeight: "700", color: "#0F172A", mt: 2, mb: 0.5, letterSpacing: "-0.02em" }}>
-                      {card.value}
+                      {card.value ?? "—"}
                     </Typography>
 
                     <Typography sx={{ color: "#94A3B8", fontSize: "12px", fontWeight: 500 }}>
@@ -140,86 +168,47 @@ function Dashboard() {
           >
             <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
               <Typography variant="subtitle1" sx={{ fontWeight: "700", color: "#0F172A" }}>
-                Recent System Activity
+                {stats?.admin ? "Recent workspace queries" : "Your recent queries"}
               </Typography>
-
-              <Chip
-                label="Live Feed"
-                size="small"
-                sx={{
-                  background: "#F0FDF4",
-                  color: "#16A34A",
-                  fontWeight: 600,
-                  fontSize: "11px",
-                  border: "1px solid #DCFCE7",
-                  height: "24px",
-                  "& .MuiChip-label": {
-                    px: 1.2,
-                  },
-                  "&::before": {
-                    content: '""',
-                    display: "inline-block",
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    bgcolor: "#16A34A",
-                    marginRight: "6px",
-                    animation: "pulse 2s infinite ease-in-out",
-                  },
-                  "@keyframes pulse": {
-                    "0%": { opacity: 0.4 },
-                    "50%": { opacity: 1 },
-                    "100%": { opacity: 0.4 },
-                  }
-                }}
-              />
+              <Chip label="Last 5 timed responses" size="small" />
             </Box>
-
-            {activities.length === 0 ? (
-              <Box 
-                sx={{ 
-                  py: 6, 
-                  textAlign: "center", 
-                  background: "#F8FAFC", 
-                  borderRadius: "6px", 
-                  border: "1px dashed #E2E8F0" 
-                }}
-              >
-                <Typography sx={{ color: "#64748B", fontSize: "13.5px", fontWeight: 500 }}>
-                  No ongoing workspace activities recorded
-                </Typography>
-              </Box>
-            ) : (
-              <List disablePadding>
-                {activities.map((activity, idx) => (
-                  <ListItem 
-                    key={idx} 
-                    disableGutters 
-                    sx={{ 
-                      py: 1.75, 
-                      px: 2,
-                      borderBottom: idx !== activities.length - 1 ? "1px solid #F1F5F9" : "none",
-                      "&:hover": { bgcolor: "#F8FAFC" }
-                    }}
-                  >
-                    <ListItemIcon sx={{ minWidth: 40, color: "#475569" }}>{activity.icon}</ListItemIcon>
-                    <ListItemText 
-                      primary={activity.text} 
-                      secondary={activity.time} 
-                      primaryTypographyProps={{ sx: { fontSize: "14px", fontWeight: 500, color: "#334155" } }}
-                      secondaryTypographyProps={{ sx: { fontSize: "12px", color: "#94A3B8", mt: 0.25 } }}
-                    />
-                    <Chip 
-                      label={activity.type} 
-                      size="small" 
-                      variant="outlined" 
-                      sx={{ borderRadius: "4px", fontSize: "11px", fontWeight: 500, color: "#64748B", borderColor: "#E2E8F0" }} 
-                    />
+            {stats && !activities.length && <Typography>No timed responses yet.</Typography>}
+            <List disablePadding>
+              {activities.map((activity, i) => (
+                <ListItem key={i} divider>
+                  <ListItemIcon><ChatBubbleIcon /></ListItemIcon>
+                  <ListItemText primary="Query completed"
+                    secondary={new Date(activity.completed).toLocaleString()} />
+                  <Chip label={activity.ms + " ms"} />
+                </ListItem>
+              ))}
+            </List>
+          </Card>
+          {stats?.admin && (
+            <Card variant="outlined" sx={{ mt: 3, p: 3 }}>
+              <Typography variant="h6">Account access</Typography>
+              <Typography color="text.secondary">
+                Verify identity before approving access. Pending accounts cannot sign in.
+              </Typography>
+              <List>
+                {accounts.map((account) => (
+                  <ListItem key={account.id} divider disableGutters sx={{ gap: 2, flexWrap: "wrap" }}>
+                    <ListItemText primary={account.name} secondary={account.email}
+                      sx={{ overflowWrap: "anywhere" }} />
+                    {account.self ? <Chip label="You · Admin" /> : (
+                      <TextField select size="small" label="Access" sx={{ minWidth: 180 }}
+                        disabled={busy} value={account.role}
+                        onChange={(event) => changeRole(account, event.target.value)}>
+                        <MenuItem value="pending">Pending / suspended</MenuItem>
+                        <MenuItem value="employee">Employee</MenuItem>
+                        <MenuItem value="admin">Admin</MenuItem>
+                      </TextField>
+                    )}
                   </ListItem>
                 ))}
               </List>
-            )}
-          </Card>
+            </Card>
+          )}
         </Box>
       </Box>
     </Box>

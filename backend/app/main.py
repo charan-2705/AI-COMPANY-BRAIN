@@ -19,6 +19,7 @@ from app.api.upload import router as upload_router, UploadLimit
 from app.services.catalog import catalog, synchronize
 from app.api.documents import router as documents_router
 from app.api.chat import router as chat_router
+from app.api.dashboard import router as dashboard_router
 
 # Create all database tables
 Base.metadata.create_all(bind=engine)
@@ -60,6 +61,7 @@ app.add_middleware(
 )
 
 # Register Routers
+app.include_router(dashboard_router, prefix="/api/dashboard", tags=["Dashboard"])
 app.include_router(
     auth_router,
     prefix="/api/auth",
